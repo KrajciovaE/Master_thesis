@@ -1,0 +1,104 @@
+% =====================================================================
+%  Chapter 4 -- Goals of the Thesis
+%  Packages: booktabs
+% =====================================================================
+
+\chapter{Goals of the Thesis}
+\label{chap:goals}
+
+The aim of this thesis is to study algorithmic and theoretical aspects of the
+length of a longest induced cycle in graphs of bounded degree, in particular
+in regular graphs. This chapter describes the individual goals and the
+research questions through which they are addressed.
+
+\section{Goals}
+
+\begin{enumerate}
+  \item[\textbf{G1}] \emph{Algorithm.} To design and implement an exact
+        algorithm that determines the length of a longest induced cycle in
+        $d$-regular graphs for $d \ge 3$, and to measure how its running time
+        depends on the order and degree of the input graph.
+  \item[\textbf{G2}] \emph{Small regular graphs.} To determine the length of
+        a longest induced cycle in small $d$-regular graphs, and to
+        study how it depends on structural restrictions such as girth,
+        connectivity and cyclic connectivity.
+  \item[\textbf{G3}] \emph{Extremal classes.} To describe the classes of
+        regular graphs whose longest induced cycles are extremely short or
+        extremely long.
+  \item[\textbf{G4}] \emph{Instance hardness.} To examine whether simple
+        graph descriptors carry information about the length of a longest
+        induced cycle and about the running time of the exact algorithm.
+\end{enumerate}
+
+Goals G1--G3 form the core of the thesis; G4 is a secondary, exploratory goal.
+
+\section{Research Questions and Hypotheses}
+
+Each goal is broken down into research questions. For every question we state
+a hypothesis that is tested in Chapter~\ref{chap:results};
+Table~\ref{tab:goals-map} shows where.
+
+\begin{description}
+  \item[Q1] How does the running time of the exact algorithm grow with the
+            order $n$ and the degree $d$ of the input graph?
+
+            \emph{H1:} For fixed $d$, the running time grows exponentially in
+            $n$, with a base that increases with $d$ but is considerably
+            smaller than the worst-case base $(d-1)^{d/(2(d-1))}$ derived in
+            Chapter~\ref{chap:algorithm}.
+
+  \item[Q2] Which pruning rules are responsible for the practical efficiency of
+            the algorithm? 
+
+            \emph{H2:} The residual bound based on the excluded set has the
+            largest effect, and its effect grows with $d$, because every step
+            of the search excludes $d-2$ vertices.
+
+  \item[Q3] How do girth and connectivity influence the smallest possible value
+            of $\iota(G)$ in $3$- and $4$-regular graphs?
+
+            \emph{H3:} As in the cubic case~\cite{krajciova2025}, the
+            smallest values of $\iota(G)$ occur in graphs of small girth with
+            small edge cuts, and these minima do not grow with $n$.
+
+  \item[Q4] Does higher cyclic connectivity force longer induced cycles?
+
+            \emph{H4:} In classes of high cyclic edge-connectivity, the minimum
+            of $\iota(G)$ grows with the order $n$.
+
+  \item[Q5] How close do the largest values of $\iota(G)$ come to the general
+            upper bound $\lfloor \frac{d}{2(d-1)}n \rfloor$?
+
+            \emph{H5:} For $d = 3$ the bound is attained for almost all
+            admissible orders, while for $d = 4$ the largest values stay
+            below it whenever $n$ is not divisible by $6$.
+
+  \item[Q6] Can simple graph descriptors predict $\iota(G)$ and the running
+            time?
+
+            \emph{H6:} The descriptors predict coarse differences (easy versus
+            hard instances, the approximate value of $\iota(G)$), but not fine
+            differences between graphs of the same order and degree.
+\end{description}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Goal & Questions & Where answered \\
+    \midrule
+    G1 & Q1, Q2 & Chapter~\ref{chap:algorithm}, Sections~\ref{sec:runtime} and~\ref{sec:ablation} \\
+    G2 & Q3, Q4, Q5 & Sections~\ref{sec:res-cubic} and~\ref{sec:res-quartic} \\
+    G3 & Q3, Q4, Q5 & Section~\ref{sec:res-extremal} \\
+    G4 & Q6 & Section~\ref{sec:res-ml} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Goals, research questions, and the parts of the thesis in which
+           they are addressed.}
+  \label{tab:goals-map}
+\end{table}
+
+The hypotheses are formulated so that they can be refuted. Hypotheses H3 and
+H4 are based on the cubic data of~\cite{krajciova2025}, and it is not clear
+in advance that the same behaviour appears for $d = 4$. The answers are
+summarised in Chapter~\ref{chap:discussion}.

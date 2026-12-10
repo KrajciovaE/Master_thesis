@@ -1,0 +1,71 @@
+\contentsline {chapter}{\numberline {1}Introduction}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Motivation}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Contributions}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Structure of the Thesis}{3}{section.1.3}%
+\contentsline {chapter}{\numberline {2}Preliminaries}{4}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Graphs, Subgraphs and Induced Subgraphs}{4}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Paths, Cycles and Induced Cycles}{5}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Degree, Regularity and Bounded Degree}{6}{section.2.3}%
+\contentsline {section}{\numberline {2.4}Connectivity and Cyclic Connectivity}{6}{section.2.4}%
+\contentsline {section}{\numberline {2.5}Girth, Circumference and Distances}{7}{section.2.5}%
+\contentsline {section}{\numberline {2.6}Summary of Notation}{8}{section.2.6}%
+\contentsline {chapter}{\numberline {3}State of the Art}{9}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Complexity of Induced Subgraph Problems}{9}{section.3.1}%
+\contentsline {section}{\numberline {3.2}Exact Methods for Longest Induced Paths and Cycles}{10}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Induced Cycles in Regular Graphs}{11}{section.3.3}%
+\contentsline {section}{\numberline {3.4}Induced Cycles in Hypercubes}{12}{section.3.4}%
+\contentsline {section}{\numberline {3.5}Longest Induced Cycles in Cubic Graphs}{13}{section.3.5}%
+\contentsline {section}{\numberline {3.6}Generating Graph Classes}{13}{section.3.6}%
+\contentsline {section}{\numberline {3.7}Position of This Thesis}{14}{section.3.7}%
+\contentsline {chapter}{\numberline {4}Goals of the Thesis}{15}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Goals}{15}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Research Questions and Hypotheses}{15}{section.4.2}%
+\contentsline {chapter}{\numberline {5}Methodology}{17}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Graph Data Sets}{17}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Experimental Setup and Time Measurement}{17}{section.5.2}%
+\contentsline {section}{\numberline {5.3}Validation of Computed Values}{17}{section.5.3}%
+\contentsline {section}{\numberline {5.4}Statistical Evaluation and Learning Setup}{17}{section.5.4}%
+\contentsline {chapter}{\numberline {6}General Bounds in Regular Graphs}{18}{chapter.6}%
+\contentsline {section}{\numberline {6.1}A General Lower Bound from Girth}{18}{section.6.1}%
+\contentsline {section}{\numberline {6.2}A General Upper Bound for Regular Graphs}{19}{section.6.2}%
+\contentsline {section}{\numberline {6.3}Tightness of the Upper Bound}{21}{section.6.3}%
+\contentsline {section}{\numberline {6.4}Discussion}{23}{section.6.4}%
+\contentsline {chapter}{\numberline {7}Algorithm and Implementation}{24}{chapter.7}%
+\contentsline {section}{\numberline {7.1}From Cubic to Regular Graphs}{24}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Search State and Notation}{24}{section.7.2}%
+\contentsline {section}{\numberline {7.3}Seeding the Search by Pairs of Neighbours}{24}{section.7.3}%
+\contentsline {section}{\numberline {7.4}Growing the Path}{24}{section.7.4}%
+\contentsline {section}{\numberline {7.5}Global Cutoff by the Upper Bound}{24}{section.7.5}%
+\contentsline {section}{\numberline {7.6}Outer Loop and the Processed Set}{24}{section.7.6}%
+\contentsline {section}{\numberline {7.7}The Complete Algorithm}{24}{section.7.7}%
+\contentsline {section}{\numberline {7.8}Correctness}{24}{section.7.8}%
+\contentsline {section}{\numberline {7.9}Complexity}{24}{section.7.9}%
+\contentsline {section}{\numberline {7.10}Implementation}{24}{section.7.10}%
+\contentsline {section}{\numberline {7.11}Testing and Validation}{24}{section.7.11}%
+\contentsline {section}{\numberline {7.12}Summary}{24}{section.7.12}%
+\contentsline {chapter}{\numberline {8}Software Design and Implementation}{25}{chapter.8}%
+\contentsline {section}{\numberline {8.1}Requirements}{25}{section.8.1}%
+\contentsline {paragraph}{Functional requirements.}{25}{section*.17}%
+\contentsline {paragraph}{Non-functional requirements.}{26}{section*.18}%
+\contentsline {section}{\numberline {8.2}Architecture and Data Flow}{26}{section.8.2}%
+\contentsline {section}{\numberline {8.3}The Solver}{27}{section.8.3}%
+\contentsline {subsection}{\numberline {8.3.1}Data structures}{27}{subsection.8.3.1}%
+\contentsline {subsection}{\numberline {8.3.2}Mapping to the source code}{28}{subsection.8.3.2}%
+\contentsline {subsection}{\numberline {8.3.3}Time measurement}{28}{subsection.8.3.3}%
+\contentsline {section}{\numberline {8.4}Command-Line Interface}{28}{section.8.4}%
+\contentsline {section}{\numberline {8.5}Analysis Layer}{29}{section.8.5}%
+\contentsline {section}{\numberline {8.6}Testing and Validation}{30}{section.8.6}%
+\contentsline {paragraph}{Witness validation at run time.}{30}{section*.22}%
+\contentsline {paragraph}{Automated test suite.}{30}{section*.23}%
+\contentsline {section}{\numberline {8.7}Reproducibility and Distribution}{31}{section.8.7}%
+\contentsline {section}{\numberline {8.8}Limitations}{31}{section.8.8}%
+\contentsline {chapter}{\numberline {9}Results}{32}{chapter.9}%
+\contentsline {chapter}{\numberline {10}Discussion}{33}{chapter.10}%
+\contentsline {section}{\numberline {10.1}When the Method Works}{33}{section.10.1}%
+\contentsline {section}{\numberline {10.2}Limitations}{33}{section.10.2}%
+\contentsline {section}{\numberline {10.3}Status of the Conjectures}{33}{section.10.3}%
+\contentsline {section}{\numberline {10.4}Threats to Validity}{33}{section.10.4}%
+\contentsline {chapter}{\numberline {11}Conclusion}{34}{chapter.11}%
+\contentsline {chapter}{\numberline {A}User Manual}{35}{appendix.A}%
+\contentsline {paragraph}{Single graph.}{35}{section*.27}%
+\contentsline {paragraph}{Graph files (\texttt {.asc}).}{36}{section*.28}%

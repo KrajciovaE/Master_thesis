@@ -1,0 +1,84 @@
+\begin{thebibliography}{10}
+
+\bibitem{allison2016}
+David Allison and Dani{\"e}l Paulusma.
+\newblock New bounds for the snake-in-the-box problem, 2016.
+\newblock arXiv:1603.05119.
+
+\bibitem{anaqreh2024exactmethodslongestinduced}
+Ahmad~Turki Anaqreh, Bogl{\'a}rka G.-T{\'o}th, and Tam{\'a}s Vink{\'o}.
+\newblock Exact methods for the longest induced cycle problem.
+\newblock {\em Croatian Operational Research Review}, 15(2):199--212, 2024.
+
+\bibitem{bokler2020}
+Fritz B{\"o}kler, Markus Chimani, Mirko~H. Wagner, and Tilo Wiedera.
+\newblock An experimental study of {ILP} formulations for the longest induced
+  path problem.
+\newblock In {\em Combinatorial Optimization (ISCO 2020)}, volume 12176 of {\em
+  Lecture Notes in Computer Science}. Springer, 2020.
+\newblock arXiv:2002.07012.
+
+\bibitem{brinkmann2007}
+Gunnar Brinkmann and Brendan~D. McKay.
+\newblock Fast generation of planar graphs.
+\newblock {\em MATCH Communications in Mathematical and in Computer Chemistry},
+  58(2):323--357, 2007.
+
+\bibitem{cardoso2007}
+Domingos~M. Cardoso, Marcin Kami{\'n}ski, and Vadim Lozin.
+\newblock Maximum $k$-regular induced subgraphs.
+\newblock {\em Journal of Combinatorial Optimization}, 14(4):455--463, 2007.
+
+\bibitem{coolsaet2023}
+Kris Coolsaet, Sven D'hondt, and Jan Goedgebeur.
+\newblock House of graphs 2.0: A database of interesting graphs and more.
+\newblock {\em Discrete Applied Mathematics}, 325:97--107, 2023.
+
+\bibitem{DiestelGraphTheory}
+Reinhard Diestel.
+\newblock {\em Graph Theory}.
+\newblock Springer, 3rd edition, 2005.
+\newblock Electronic Edition.
+
+\bibitem{garey1979}
+Michael~R. Garey and David~S. Johnson.
+\newblock {\em Computers and Intractability: A Guide to the Theory of
+  NP-Completeness}.
+\newblock W. H. Freeman, New York, 1979.
+
+\bibitem{henning2016inducedcyclesgraphs}
+Michael~A. Henning, Felix Joos, Christian L{\"o}wenstein, and Thomas Sasse.
+\newblock Induced cycles in graphs.
+\newblock {\em Graphs and Combinatorics}, 32(6):2425--2441, 2016.
+
+\bibitem{kautz1958}
+William~H. Kautz.
+\newblock Unit-distance error-checking codes.
+\newblock {\em IRE Transactions on Electronic Computers}, EC-7(2):179--180,
+  1958.
+
+\bibitem{kochut1996}
+Krys~J. Kochut.
+\newblock Snake-in-the-box codes for dimension 7.
+\newblock {\em Journal of Combinatorial Mathematics and Combinatorial
+  Computing}, 20:175--185, 1996.
+
+\bibitem{krajciova2025}
+Eli{\v{s}}ka Kraj{\v{c}}{\'i}ov{\'a}.
+\newblock Finding the longest induced cycles in cubic graphs.
+\newblock Bachelor's thesis, Comenius University Bratislava, Faculty of
+  Mathematics, Physics and Informatics, 2025.
+
+\bibitem{matsypura2019}
+Dmytro Matsypura, Alexander Veremyev, Oleg~A. Prokopyev, and Eduardo~L.
+  Pasiliao.
+\newblock On exact solution approaches for the longest induced path problem.
+\newblock {\em European Journal of Operational Research}, 278(2):546--562,
+  2019.
+
+\bibitem{meringer1999}
+Markus Meringer.
+\newblock Fast generation of regular graphs and construction of cages.
+\newblock {\em Journal of Graph Theory}, 30(2):137--146, 1999.
+
+\end{thebibliography}

@@ -1,0 +1,408 @@
+% =====================================================================
+%  Chapter 3 -- State of the Art
+%  Packages: amsmath, amssymb, amsthm, booktabs
+%  Bib entries: see references_add.bib
+%  NOTE: bachelor thesis key is "krajciova2025" (same as Introduction);
+%        rename to krajciova2025 if you unify the other way.
+% =====================================================================
+
+\chapter{State of the Art}
+\label{chap:stateofart}
+
+The longest induced cycle problem belongs to a family of graph optimisation
+problems concerned with finding large induced substructures. An induced
+cycle, also called a chordless cycle, is a cycle such that no two
+non-consecutive vertices of the cycle are adjacent in the graph. This
+additional inducedness condition makes the problem substantially different
+from the classical longest cycle problem, since it is not enough to find many
+vertices on a cycle; one must also avoid chords between them.
+
+This chapter reviews the work that the present thesis builds on. We first
+summarise what is known about the computational complexity of induced subgraph
+problems (Section~\ref{sec:soa-complexity}) and the exact methods proposed for
+the longest induced path and cycle problems (Section~\ref{sec:soa-exact}). We
+then turn to structural results on induced cycles in regular graphs
+(Section~\ref{sec:soa-regular}), to the classical special case of hypercubes
+(Section~\ref{sec:soa-hypercubes}), and to the results of the bachelor
+thesis~\cite{krajciova2025} on cubic graphs
+(Section~\ref{sec:soa-cubic}). Section~\ref{sec:soa-generation} describes the
+tools used to generate the graph classes studied in this thesis, and
+Section~\ref{sec:soa-position} places the thesis in this context.
+
+% ---------------------------------------------------------------------
+\section{Complexity of Induced Subgraph Problems}
+\label{sec:soa-complexity}
+
+Problems asking for a largest induced subgraph with a prescribed structure are
+typically hard. Deciding whether a graph $G$ contains an induced path with at
+least $k$ vertices is NP-complete; Garey and Johnson~\cite{garey1979} list this
+result and credit it to Yannakakis. The problem remains NP-complete even on
+bipartite graphs.
+
+Closely related is the problem of finding a largest induced $r$-regular
+subgraph. Cardoso, Kami\'nski and Lozin~\cite{cardoso2007} proved that finding a
+maximum-cardinality $k$-regular induced subgraph is NP-hard for every fixed
+value of $k$, and derived upper bounds on its size, including a generalisation
+of the Hoffman bound on the independence number (the case $k=0$). For $k=2$,
+the problem asks for a largest induced subgraph whose components are cycles,
+that is, a largest collection of induced cycles with no edges between them.
+The longest induced cycle problem is the connected version of this question:
+it asks for a single induced cycle of maximum length.
+
+The longest induced cycle problem is NP-hard in general graphs as
+well~\cite{anaqreh2024exactmethodslongestinduced}. For the restricted class of cubic graphs, Henning,
+Joos, L\"owenstein and Sasse~\cite{henning2016inducedcyclesgraphs} conjectured that already the
+problem of deciding whether a cubic graph has an induced $2$-regular subgraph
+of a given order is NP-complete. To our knowledge, this conjecture is still
+open, and no polynomial algorithm is known for the longest induced cycle
+problem in cubic or, more generally, in $d$-regular graphs. Exact algorithms
+with exponential worst-case running time are therefore the natural tool for
+the computational part of this thesis.
+
+% ---------------------------------------------------------------------
+\section{Exact Methods for Longest Induced Paths and Cycles}
+\label{sec:soa-exact}
+
+Most exact methods for these problems in the literature are based on integer
+linear programming (ILP). For the longest induced path problem, Matsypura,
+Veremyev, Prokopyev and Pasiliao~\cite{matsypura2019} were the first to develop
+exact solution approaches for general graphs. They proposed several integer
+programming formulations, an exact iterative method that solves a sequence of
+smaller integer programs, and a heuristic for large networks. B\"okler,
+Chimani, Wagner and Wiedera~\cite{bokler2020} later compared several ILP
+formulations for the same problem in an experimental study.
+
+Anaqreh, G.-T\'oth and Vink\'o studied the longest induced cycle problem from
+the perspective of exact optimisation methods~\cite{anaqreh2024exactmethodslongestinduced}. Their work is
+directly related to this thesis, since it considers the same underlying
+optimisation problem: finding a longest cycle that is induced by its vertex
+set. The authors formulate the problem using integer linear programming and
+compare several exact models for solving it.
+
+The paper proposes three main formulations. The first one is an
+ordering-based formulation, where additional variables are used to impose an
+order on the selected vertices and thereby prevent invalid subtour-like
+solutions. The other two formulations are based on adapting models for the
+longest induced path problem. In particular, the cycle-elimination model starts
+from a formulation for induced paths and modifies it so that the selected
+vertices form one induced cycle instead of a path or a collection of smaller
+structures. Since some of the required constraints are too numerous to include
+explicitly from the beginning, the authors solve parts of their models using a
+branch-and-cut approach.
+
+This is relevant for the present thesis for two reasons. First, it provides a
+recent exact approach to the same problem, but in the setting of general graphs
+rather than regular graphs. Second, it shows that the relationship between
+induced paths and induced cycles is useful in exact algorithms. A similar idea
+appears in the algorithmic approach considered in this thesis: instead of
+immediately constructing a cycle, one can build an induced path and then try to
+close it into an induced cycle while preserving the induced property.
+
+The difference is that Anaqreh, G.-T\'oth and Vink\'o express this idea through
+an integer programming model with binary variables and elimination constraints,
+while this thesis uses it directly as a graph search principle. Thus, their
+work can be viewed as a general solver-based exact approach, whereas the
+present thesis focuses on a specialised combinatorial search for regular
+graphs. A practical consequence is that the combinatorial algorithm needs no
+external solver and can be run on hundreds of thousands of small graphs, which
+is what an exhaustive study of graph classes requires.
+
+% ---------------------------------------------------------------------
+\section{Induced Cycles in Regular Graphs}
+\label{sec:soa-regular}
+
+Henning, Joos, L\"owenstein and Sasse studied induced cycles in graphs from a
+structural point of view~\cite{henning2016inducedcyclesgraphs}. Their work does not focus on the
+longest induced cycle as a single cycle. Instead, they consider the maximum
+order $c_{\mathrm{ind}}(G)$ of an induced $2$-regular subgraph of a graph. A
+$2$-regular graph is a disjoint union of cycles, and therefore an induced
+$2$-regular subgraph may consist of several vertex-disjoint induced cycles.
+
+This distinction is important. The parameter studied in~\cite{henning2016inducedcyclesgraphs}
+measures how many vertices can be covered by a collection of induced cycles,
+while the present thesis asks for one longest induced cycle. Since every
+induced cycle is an induced $2$-regular subgraph, $\iota(G) \le
+c_{\mathrm{ind}}(G)$; upper bounds on $c_{\mathrm{ind}}$ therefore apply to
+$\iota$, but their lower bounds cannot in general be transferred.
+Nevertheless, the paper is relevant because it investigates how large induced
+cyclic structures must be in graphs with restricted degree, especially in
+regular graphs.
+
+For a $k$-regular graph with $k \ge 3$, the authors prove a lower bound on
+$c_{\mathrm{ind}}(G)$ in terms of the number of vertices and the degree. In the
+cubic case, every cubic graph on $n$ vertices satisfies
+$c_{\mathrm{ind}}(G) > n/4$. Stronger bounds hold for special classes; for
+cubic claw-free graphs, that is, cubic graphs without an induced $K_{1,3}$,
+they obtain $c_{\mathrm{ind}}(G) > 13n/20$. They also describe the family of
+\emph{diamond necklaces}, cubic graphs obtained by joining copies of
+$K_4$ minus an edge into a ring, for which $c_{\mathrm{ind}}(G) = 3n/4$; in
+these graphs the optimal $2$-regular subgraph is in fact a single induced
+cycle, so $\iota(G) = 3n/4$ as well.
+
+For this thesis, the main relevance of this work is that it supports the idea
+that regular graphs contain large induced cyclic structures. Although the
+object studied there may be a union of several cycles rather than a single
+cycle, the results provide useful structural context: degree restrictions
+force the existence of relatively large induced cycle-like subgraphs, which
+motivates the study of longest induced cycles specifically in regular graphs.
+The diamond necklaces moreover show that the cubic upper bound
+$\iota(G) \le 3n/4$ of the bachelor thesis is attained for infinitely many
+orders.
+
+% ---------------------------------------------------------------------
+\section{Induced Cycles in Hypercubes}
+\label{sec:soa-hypercubes}
+
+The best studied special case of the longest induced cycle problem concerns the
+hypercube $Q_d$, a $d$-regular graph on $2^d$ vertices. Induced cycles in $Q_d$
+are called \emph{coils}, and finding a longest one is the
+\emph{coil-in-the-box} problem, introduced by Kautz~\cite{kautz1958} in the
+context of error-checking codes. Exact values are known only for small
+dimensions and were obtained by exhaustive computer search; the value for
+$d = 7$ is due to Kochut~\cite{kochut1996}, and for larger $d$ only bounds are
+known~\cite{allison2016}. Table~\ref{tab:coils} compares these values with the
+general upper bound of Chapter~\ref{chap:bounds}: the bound is attained for
+$d = 3$ but becomes increasingly loose as $d$ grows. Figure~\ref{fig:hypercubes}
+shows longest coils in $Q_3$ and $Q_4$. In this thesis, hypercubes serve as
+test instances with known answers (Chapter~\ref{chap:algorithm}).
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    $d$ & $n = 2^d$ & $\iota(Q_d)$ & $\bigl\lfloor \frac{d}{2(d-1)}\, n \bigr\rfloor$ \\
+    \midrule
+    3 & 8   & 6  & 6  \\
+    4 & 16  & 8  & 10 \\
+    5 & 32  & 14 & 20 \\
+    6 & 64  & 26 & 38 \\
+    7 & 128 & 48 & 74 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Longest induced cycles (coils) in hypercubes compared with the
+           general upper bound for $d$-regular graphs.}
+  \label{tab:coils}
+\end{table}
+
+% Figure: hypercubes Q3 and Q4 with a longest induced cycle (coil).
+% Needs: tikz. Place in Section "Induced Cycles in Hypercubes" (Ch. 3).
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[scale=0.95,
+    on/.style={circle, fill=black, inner sep=1.5pt},
+    off/.style={circle, draw=gray, fill=white, inner sep=1.5pt},
+    every label/.style={font=\scriptsize, inner sep=1pt}]
+    \coordinate (a000) at (0.0,0.0);
+    \coordinate (a001) at (2.0,0.0);
+    \coordinate (a010) at (0.0,2.0);
+    \coordinate (a011) at (2.0,2.0);
+    \coordinate (a100) at (1.0,0.8);
+    \coordinate (a101) at (3.0,0.8);
+    \coordinate (a110) at (1.0,2.8);
+    \coordinate (a111) at (3.0,2.8);
+    \draw[gray!60] (a000) -- (a010);
+    \draw[gray!60] (a001) -- (a101);
+    \draw[gray!60] (a010) -- (a011);
+    \draw[gray!60] (a010) -- (a110);
+    \draw[gray!60] (a100) -- (a101);
+    \draw[gray!60] (a101) -- (a111);
+    \draw[very thick, red] (a000) -- (a001);
+    \draw[very thick, red] (a000) -- (a100);
+    \draw[very thick, red] (a001) -- (a011);
+    \draw[very thick, red] (a011) -- (a111);
+    \draw[very thick, red] (a100) -- (a110);
+    \draw[very thick, red] (a110) -- (a111);
+    \node[on, label={225:000}] at (a000) {};
+    \node[on, label={315:001}] at (a001) {};
+    \node[off, label={135:010}] at (a010) {};
+    \node[on, label={45:011}] at (a011) {};
+    \node[on, label={225:100}] at (a100) {};
+    \node[off, label={315:101}] at (a101) {};
+    \node[on, label={135:110}] at (a110) {};
+    \node[on, label={45:111}] at (a111) {};
+  \end{tikzpicture}
+  \hspace{1.2cm}
+  \begin{tikzpicture}[scale=0.95,
+    on/.style={circle, fill=black, inner sep=1.5pt},
+    off/.style={circle, draw=gray, fill=white, inner sep=1.5pt},
+    every label/.style={font=\scriptsize, inner sep=1.5pt}]
+    \coordinate (b0000) at (0.0,4.8);
+    \coordinate (b0001) at (1.6,4.8);
+    \coordinate (b0010) at (4.8,4.8);
+    \coordinate (b0011) at (3.2,4.8);
+    \coordinate (b0100) at (0.0,3.2);
+    \coordinate (b0101) at (1.6,3.2);
+    \coordinate (b0110) at (4.8,3.2);
+    \coordinate (b0111) at (3.2,3.2);
+    \coordinate (b1000) at (0.0,0.0);
+    \coordinate (b1001) at (1.6,0.0);
+    \coordinate (b1010) at (4.8,0.0);
+    \coordinate (b1011) at (3.2,0.0);
+    \coordinate (b1100) at (0.0,1.6);
+    \coordinate (b1101) at (1.6,1.6);
+    \coordinate (b1110) at (4.8,1.6);
+    \coordinate (b1111) at (3.2,1.6);
+    \draw[gray!60] (b0000) to[bend right=25] (b0010);
+    \draw[gray!60] (b0000) -- (b0100);
+    \draw[gray!60] (b0001) -- (b0101);
+    \draw[gray!60] (b0001) to[bend right=25] (b1001);
+    \draw[gray!60] (b0010) -- (b0011);
+    \draw[gray!60] (b0010) -- (b0110);
+    \draw[gray!60] (b0010) to[bend left=25] (b1010);
+    \draw[gray!60] (b0011) to[bend right=25] (b1011);
+    \draw[gray!60] (b0100) -- (b0101);
+    \draw[gray!60] (b0100) to[bend left=25] (b0110);
+    \draw[gray!60] (b0100) -- (b1100);
+    \draw[gray!60] (b0101) -- (b0111);
+    \draw[gray!60] (b0101) -- (b1101);
+    \draw[gray!60] (b0111) -- (b1111);
+    \draw[gray!60] (b1000) -- (b1001);
+    \draw[gray!60] (b1000) to[bend left=25] (b1010);
+    \draw[gray!60] (b1001) -- (b1011);
+    \draw[gray!60] (b1001) -- (b1101);
+    \draw[gray!60] (b1010) -- (b1011);
+    \draw[gray!60] (b1010) -- (b1110);
+    \draw[gray!60] (b1011) -- (b1111);
+    \draw[gray!60] (b1100) -- (b1101);
+    \draw[gray!60] (b1101) -- (b1111);
+    \draw[gray!60] (b1110) -- (b1111);
+    \draw[very thick, red] (b0000) -- (b0001);
+    \draw[very thick, red] (b0000) to[bend right=25] (b1000);
+    \draw[very thick, red] (b0001) -- (b0011);
+    \draw[very thick, red] (b0011) -- (b0111);
+    \draw[very thick, red] (b0110) -- (b0111);
+    \draw[very thick, red] (b0110) -- (b1110);
+    \draw[very thick, red] (b1000) -- (b1100);
+    \draw[very thick, red] (b1100) to[bend left=25] (b1110);
+    \node[on, label={[fill=white, inner sep=0.5pt]60:0000}] at (b0000) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:0001}] at (b0001) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:0010}] at (b0010) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:0011}] at (b0011) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:0100}] at (b0100) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:0101}] at (b0101) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:0110}] at (b0110) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:0111}] at (b0111) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:1000}] at (b1000) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:1001}] at (b1001) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:1010}] at (b1010) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:1011}] at (b1011) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:1100}] at (b1100) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:1101}] at (b1101) {};
+    \node[on, label={[fill=white, inner sep=0.5pt]60:1110}] at (b1110) {};
+    \node[off, label={[fill=white, inner sep=0.5pt]60:1111}] at (b1111) {};
+  \end{tikzpicture}
+  \caption{The hypercubes $Q_3$ (left) and $Q_4$ (right). Vertices are binary
+           strings, and two strings are adjacent if they differ in exactly one
+           bit. $Q_4$ is drawn as a $4 \times 4$ grid in which rows and columns
+           follow the Gray code $00, 01, 11, 10$; the curved edges join the
+           first and last row or column. A longest induced cycle (coil) is
+           highlighted in red. In $Q_3$ it has $6 = \frac34 \cdot 8$ vertices
+           and attains the upper bound of
+           Theorem~\ref{thm:regular-upper-bound}; in $Q_4$ it has $8$
+           vertices, while the bound allows
+           $\lfloor \frac23 \cdot 16 \rfloor = 10$.}
+  \label{fig:hypercubes}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\section{Longest Induced Cycles in Cubic Graphs}
+\label{sec:soa-cubic}
+
+The direct predecessor of this thesis is the author's bachelor
+thesis~\cite{krajciova2025}, which studied the longest induced cycle in cubic
+graphs. Its results can be summarised as follows.
+
+\begin{itemize}
+  \item \emph{Upper bound.} Every induced cycle of a cubic graph on $n$
+        vertices has at most $3n/4$ vertices. Together with the diamond
+        necklaces of~\cite{henning2016inducedcyclesgraphs}, this shows that the bound is best
+        possible.
+  \item \emph{Algorithm.} An exact backtracking algorithm grows induced paths
+        from an edge, maintains a set of banned vertices whose addition would
+        create a chord, extends the path deterministically whenever an end has
+        only one admissible neighbour, abandons paths that cannot exceed the
+        best cycle found, and removes vertices whose longest induced cycles
+        have already been determined. On cubic graphs with up to $28$
+        vertices it runs in milliseconds, while a subset-testing baseline
+        needs minutes.
+  \item \emph{Computational results.} For all bridgeless cubic graphs with
+        up to $24$ vertices, the minimum and maximum of $\iota(G)$ were
+        determined for every combination of connectivity $\kappa \in \{2,3\}$
+        and girth $g \in \{3, \dots, 7\}$. The minima are very small in the
+        $2$-connected classes: $\iota(G) = 5$ occurs for girth $3$ and
+        $\iota(G) = 6$ for girth $4$, independently of the order. Such graphs
+        can be assembled from a few small building blocks glued along
+        $2$-edge cuts. For $3$-connected planar cubic graphs with up to $28$
+        vertices, the minimum of $\iota(G)$ was considerably larger.
+  \item \emph{Conjectures.} Based on these data, the thesis conjectured that
+        bridgeless cubic graphs of girth $3$ and $4$ satisfy $\iota(G) \ge 5$
+        and $\iota(G) \ge 6$, respectively, that $3$-connected planar cubic
+        graphs with at least $12$ vertices satisfy $\iota(G) \ge 8$, and that
+        the structural descriptions of the extremal classes are complete.
+\end{itemize}
+
+Two questions left open there motivate the present thesis directly. First,
+the algorithm and all experiments were restricted to cubic graphs, although
+nothing in the method depends on the degree being three. Second, the extremal
+graphs with very short induced cycles all contain small edge cuts; whether
+higher cyclic connectivity forces longer induced cycles was mentioned as a
+direction for future work but not investigated.
+
+% ---------------------------------------------------------------------
+\section{Generating Graph Classes}
+\label{sec:soa-generation}
+
+Computational studies of graph classes depend on generators that list every
+graph of a class exactly once up to isomorphism. The following tools are
+standard in this area and are used or referred to in this thesis.
+
+\begin{itemize}
+  \item \texttt{genreg} by Meringer~\cite{meringer1999} generates connected
+        regular graphs with a given number of vertices and degree, optionally
+        with a prescribed lower bound on the girth. It is based on orderly
+        generation refined by criteria that avoid most isomorphism tests, and
+        it was the first program to list, for example, all $5$-regular graphs
+        on $16$ vertices. All regular graphs in our experiments were generated
+        with \texttt{genreg}.
+  \item \texttt{plantri} by Brinkmann and McKay~\cite{brinkmann2007}
+        generates planar graphs of various classes, including $3$-connected
+        planar cubic graphs; it was used for the planar experiments
+        of~\cite{krajciova2025}.
+  \item The \emph{House of Graphs}~\cite{coolsaet2023} is a database of
+        interesting graphs and of complete lists of graphs of various
+        classes, such as cubic graphs and snarks. It is a natural place to
+        look up and publish extremal graphs found in computational studies.
+\end{itemize}
+
+The number of regular graphs grows very quickly with the order, so exhaustive
+generation is possible only for small orders. For larger orders we work with
+random samples of the generated lists; the details are given in
+Chapter~\ref{chap:methodology}.
+
+% ---------------------------------------------------------------------
+\section{Position of This Thesis}
+\label{sec:soa-position}
+
+The works discussed above represent complementary directions. Anaqreh,
+G.-T\'oth and Vink\'o~\cite{anaqreh2024exactmethodslongestinduced}, as well as the ILP approaches to the
+longest induced path problem~\cite{matsypura2019,bokler2020}, approach the
+problem through exact mathematical programming formulations for general
+graphs. Henning, Joos, L\"owenstein and Sasse~\cite{henning2016inducedcyclesgraphs} study induced
+cyclic structures from a structural graph-theoretic perspective, with results
+that are especially relevant for regular and cubic graphs. The
+coil-in-the-box problem~\cite{kautz1958,kochut1996} shows how difficult
+exact values are to obtain even for a single highly symmetric family of
+regular graphs.
+
+The present thesis lies between these directions. Like the optimisation
+papers, it is concerned with computing longest induced cycles exactly.
+However, instead of relying on an integer programming solver, it develops a
+direct combinatorial search based on induced paths, pruning and structural
+bounds, which generalises the cubic algorithm of~\cite{krajciova2025} to
+$d$-regular graphs. Like the structural papers, it focuses on regular graphs
+and is interested in the structure forced by regularity. However, the
+objective here is a single longest induced cycle, not a maximum induced union
+of cycles. Finally, it extends the computational study of cubic graphs
+in~\cite{krajciova2025} to $d$-regular graphs and to classes restricted by
+cyclic connectivity, with the aim of describing the graphs whose longest
+induced cycles are extremely short or extremely long.

@@ -1,0 +1,765 @@
+% =====================================================================
+%  Chapter 7 -- Algorithm Design  (implementation and testing: Chapter 8)
+%  Required packages (preamble): amsmath, amssymb, amsthm, booktabs,
+%  tikz, xcolor   (NO algorithm packages needed in this version)
+%  Required theorem environments: theorem, lemma, corollary,
+%  definition, remark (shared counter, numbered within chapter)
+%  Labels expected elsewhere:
+%    thm:regular-upper-bound  -> Theorem "General upper bound" (Ch. 6)
+%    lem:girth-lower-bound    -> Lemma "Lower bound from girth" (Ch. 6)
+%    chap:results, sec:ablation, sec:runtime -> Chapter 8
+%  Bib keys: krajciova2025, henning2016, anaqreh2024, meringer1999
+% =====================================================================
+\providecommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\providecommand{\Phiset}{\Phi}
+
+\chapter{Algorithm Design}
+\label{chap:algorithm}
+
+This chapter describes the exact algorithm used throughout the thesis to
+compute $\iota(G)$, the length of a longest induced cycle of a graph~$G$.
+The algorithm generalises the induced-path backtracking method developed
+for cubic graphs in the author's bachelor thesis~\cite{krajciova2025} to
+$d$-regular graphs for arbitrary $d \ge 2$. We first explain which parts of
+the cubic method carry over unchanged and which parts must be redesigned
+(Section~\ref{sec:alg-cubic-to-regular}). We then fix the notation for the
+search state (Section~\ref{sec:alg-state}), describe how the search is seeded
+(Section~\ref{sec:alg-seeding}), how paths are grown and pruned
+(Sections~\ref{sec:alg-growth}--\ref{sec:alg-outer}), and give the complete
+pseudocode together with a correctness proof
+(Sections~\ref{sec:alg-pseudocode}--\ref{sec:alg-correctness}), and closes
+with a complexity analysis (Section~\ref{sec:alg-complexity}). The software
+that implements the algorithm, its interface and its testing are described in
+Chapter~\ref{chap:software}.
+
+% ---------------------------------------------------------------------
+\section{From Cubic to Regular Graphs}
+\label{sec:alg-cubic-to-regular}
+
+The algorithm of~\cite{krajciova2025} is built on three ideas. First, an
+induced cycle is constructed by growing an \emph{induced path} and closing it
+once its two ends become adjacent. Second, a set of \emph{banned} vertices is
+maintained, containing every vertex whose addition would create a chord.
+Third, the search is pruned by \emph{forced extensions} (whenever an end of the
+path has a single admissible continuation), by a \emph{residual bound}
+(whenever the vertices still available cannot produce a longer cycle than the
+best one found so far), and by \emph{peeling} (once all induced cycles through
+a vertex have been examined, the vertex is removed from further search).
+
+None of these ideas depends on the graph being cubic. The correctness lemmas
+of~\cite{krajciova2025} are stated for subcubic graphs, but their proofs only
+use the facts that a cycle vertex has exactly two neighbours on the cycle and
+that a chord joins two non-consecutive cycle vertices; both facts hold in every
+graph. What changes with growing degree is the \emph{shape} of the search
+space, summarised in Table~\ref{tab:cubic-vs-regular}.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Quantity & cubic ($d=3$) & $d$-regular \\
+    \midrule
+    neighbours of an end vertex that may continue the path & $\le 2$ & $\le d-1$ \\
+    vertices banned when an end becomes interior & $1$ & $d-2$ \\
+    pairs of cycle edges at a vertex & $3$ & $\binom{d}{2}$ \\
+    general upper bound on $\iota(G)$ & $3n/4$ & $\frac{d}{2(d-1)}\,n$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{How the search space changes when moving from cubic to
+           $d$-regular graphs.}
+  \label{tab:cubic-vs-regular}
+\end{table}
+
+Two consequences shape the design of this chapter. On the one hand, the
+branching factor grows from $2$ to $d-1$, so forced extensions become rarer and
+the search tree becomes wider. On the other hand, every step of the path bans
+$d-2$ vertices instead of one, so the set of vertices still available shrinks
+much faster, and a residual bound that takes banned vertices into account
+becomes considerably more effective than in the cubic case. In addition, the
+general upper bound of Theorem~\ref{thm:regular-upper-bound} can be used as a
+global stopping criterion: once a cycle attaining it is found, no further
+search is necessary.
+
+Compared to~\cite{krajciova2025}, the algorithm presented here differs in the
+following points:
+\begin{enumerate}
+  \item it works for $d$-regular graphs of any degree $d \ge 2$;
+  \item the search from a start vertex is seeded by an unordered \emph{pair of
+        neighbours} rather than by a single edge, which avoids discovering the
+        same cycle from both of its edges at the start vertex
+        (Section~\ref{sec:alg-seeding});
+  \item the path is extended non-deterministically only at one end, while the
+        other end is extended only by forced moves
+        (Section~\ref{sec:alg-growth});
+  \item a branch is abandoned as soon as the front end of the path has no
+        admissible continuation (the \emph{dead-front rule},
+        Lemma~\ref{lem:dead-front});
+  \item the search terminates globally as soon as the upper bound of
+        Theorem~\ref{thm:regular-upper-bound} is attained
+        (Section~\ref{sec:alg-cutoff});
+  \item all sets are represented as 64-bit masks, which makes the
+        bookkeeping and the residual bound constant-time operations
+        (Section~\ref{sec:alg-implementation}).
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Search State and Notation}
+\label{sec:alg-state}
+
+Throughout this chapter, $G=(V,E)$ is a $d$-regular graph on $n$ vertices,
+$d \ge 2$, and the vertices are numbered $v_1, v_2, \dots, v_n$. This fixed
+ordering is used by the outer loop of the algorithm
+(Section~\ref{sec:alg-outer}).
+
+A state of the search consists of a path, an excluded set and a processed set.
+
+\begin{definition}[Search state]
+  \label{def:search-state}
+  A \emph{search state} is a triple $(P, X, \Phiset)$ where
+  \begin{itemize}
+    \item $P = x_0 x_1 \cdots x_k$ is a path in $G$ with $k \ge 2$; the
+          vertex $x_0$ is called the \emph{front} and $x_k$ the \emph{back} of
+          $P$, the vertices $x_1, \dots, x_{k-1}$ are its \emph{interior};
+    \item $X \subseteq V \setminus V(P)$ is the \emph{excluded set};
+    \item $\Phiset \subseteq V$ is the \emph{processed set}, the set of start
+          vertices whose search has already been completed.
+  \end{itemize}
+  We write $A(P,X,\Phiset) = V \setminus (V(P) \cup X \cup \Phiset)$ for the
+  set of \emph{available} vertices.
+\end{definition}
+
+The excluded set generalises the banned set $\beta_G(P)$ of~\cite{krajciova2025}.
+It always contains every vertex outside $P$ that is adjacent to an interior
+vertex of $P$, but it may contain further vertices which the search has
+identified as useless. What all excluded vertices have in common is captured by
+the following invariants, which the algorithm maintains in every state:
+
+\begin{description}
+  \item[(I1)] $P$ is an induced path in $G - \Phiset$.
+  \item[(I2)] No vertex of $X$ lies on an induced cycle of $G - \Phiset$ that
+              contains $P$ as a subpath.
+  \item[(I3)] Every vertex $u \in A(P,X,\Phiset)$ satisfies
+              $N(u) \cap V(P) \subseteq \{x_0, x_k\}$.
+\end{description}
+
+Invariant (I2) is what makes pruning safe: excluded vertices may be ignored
+without losing any cycle that the current branch could still produce.
+Invariant (I3) says that the only vertices of $P$ an available vertex can see
+are the two ends; this is what allows the algorithm to test admissibility of a
+new vertex without scanning the path.
+
+The basic reason why a vertex can be excluded is the following observation.
+
+\begin{lemma}[Interior neighbours are excluded]
+  \label{lem:interior-excluded}
+  Let $P$ be a path in $G$ and let $w \notin V(P)$ be adjacent to an interior
+  vertex $x_i$ of $P$, $1 \le i \le k-1$. Then $w$ lies on no induced cycle of
+  $G$ that contains $P$ as a subpath.
+\end{lemma}
+
+\begin{proof}
+  Let $C$ be an induced cycle containing $P$ as a subpath. Since $x_i$ is an
+  interior vertex of $P$, both of its neighbours on $C$ are $x_{i-1}$ and
+  $x_{i+1}$. If $w$ were a vertex of $C$, the edge $x_i w$ would join two
+  vertices of $C$ that are not consecutive on $C$, that is, it would be a chord
+  of $C$, a contradiction.
+\end{proof}
+
+Note that the conclusion of Lemma~\ref{lem:interior-excluded} remains true for
+every path $P' \supseteq P$ obtained by extending $P$ at either end, because
+every induced cycle containing $P'$ also contains $P$. Therefore a vertex that
+has been excluded once may stay excluded in the whole subtree of the search
+rooted at the current state.
+
+The next lemma describes what happens when a new vertex is attached to the
+back of the path. It is the $d$-regular counterpart of the extension and
+termination lemmas of~\cite{krajciova2025}.
+
+\begin{lemma}[Back extension]
+  \label{lem:back-extension}
+  Let $(P, X, \Phiset)$ satisfy (I1)--(I3) and let
+  $w \in N(x_k) \cap A(P,X,\Phiset)$.
+  \begin{enumerate}
+    \item[(a)] If $x_0 \notin N(w)$, then $Pw = x_0 \cdots x_k w$ is an
+               induced path in $G - \Phiset$.
+    \item[(b)] If $x_0 \in N(w)$, then $V(P) \cup \{w\}$ induces a cycle of
+               length $k+2$, and this is the only induced cycle that contains
+               $Pw$ as a subpath.
+  \end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  By (I3), the only possible neighbours of $w$ on $P$ are $x_0$ and $x_k$,
+  and $w x_k \in E$ by assumption. In case (a), $w$ has exactly one neighbour
+  on $P$, namely $x_k$, so no chord is created and $Pw$ is an induced path.
+  In case (b), the edges of $G[V(P) \cup \{w\}]$ are exactly the edges of $P$
+  together with $x_k w$ and $w x_0$, which form a cycle of length $k+2$. Any
+  other cycle containing $Pw$ as a subpath has at least one more vertex, and in
+  it $w$ and $x_0$ are not consecutive, so $w x_0$ would be a chord.
+\end{proof}
+
+The same argument applied to the edge $x_0 x_k$ gives the closing rule.
+
+\begin{lemma}[Closure ends a branch]
+  \label{lem:closure}
+  Let $P = x_0 \cdots x_k$ be an induced path with $k \ge 2$ and
+  $x_0 x_k \in E$. Then $P + x_k x_0$ is an induced cycle, and it is the only
+  induced cycle of $G$ that contains $P$ as a subpath.
+\end{lemma}
+
+\begin{proof}
+  Since $P$ is induced, $x_0 x_k$ is the only edge of $G[V(P)]$ not on $P$,
+  hence $G[V(P)]$ is a cycle. Any longer cycle containing $P$ as a subpath
+  contains $x_0$ and $x_k$ as non-consecutive vertices, so $x_0x_k$ would be a
+  chord.
+\end{proof}
+
+Lemma~\ref{lem:closure} is used as a cut: as soon as the two ends of the
+current path are adjacent, the cycle is recorded and the branch is closed,
+because no longer induced cycle can contain the current path.
+
+% ---------------------------------------------------------------------
+\section{Seeding the Search by Pairs of Neighbours}
+\label{sec:alg-seeding}
+
+Consider a start vertex $s \notin \Phiset$. Every induced cycle $C$ through $s$
+uses exactly two neighbours of $s$, say $a$ and $b$, and by
+Lemma~\ref{lem:interior-excluded} applied to the path $b\,s\,a$ none of the
+remaining $d-2$ neighbours of $s$ lies on $C$. This suggests seeding the search
+not by a single edge, as in~\cite{krajciova2025}, but by the unordered pair
+$\{a,b\}$:
+\[
+  P_{ab} = b\,s\,a, \qquad X_{ab} = N(s) \setminus \{a,b\}.
+\]
+Each vertex therefore produces $\binom{d}{2}$ seeds (3, 6, 10 and 15 seeds for
+$d = 3, 4, 5, 6$). Figure~\ref{fig:seed} illustrates a seed in a 4-regular
+graph.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      vtx/.style={circle, fill=black, inner sep=1.6pt},
+      exc/.style={circle, draw=gray, fill=white, inner sep=1.6pt},
+      every label/.style={font=\small}]
+    \node[vtx, label=above:$s$] (s) at (0,0) {};
+    \node[vtx, label={above:$b = x_0$}] (b) at (-2,0) {};
+    \node[vtx, label={above:$a = x_2$}] (a) at (2,0) {};
+    \node[exc, label=below:$u_1$] (u1) at (-0.7,-1.3) {};
+    \node[exc, label=below:$u_2$] (u2) at (0.7,-1.3) {};
+    \draw[very thick] (b) -- (s) -- (a);
+    \draw[gray, dashed] (s) -- (u1);
+    \draw[gray, dashed] (s) -- (u2);
+    \draw (b) -- ++(-0.8,0.6); \draw (b) -- ++(-0.9,0); \draw (b) -- ++(-0.8,-0.6);
+    \draw (a) -- ++(0.8,0.6);  \draw (a) -- ++(0.9,0);  \draw (a) -- ++(0.8,-0.6);
+  \end{tikzpicture}
+  \caption{A seed $P_{ab} = b\,s\,a$ in a 4-regular graph. The remaining
+           neighbours $u_1, u_2$ of $s$ are placed in the excluded set, since
+           they are adjacent to the interior vertex $s$.}
+  \label{fig:seed}
+\end{figure}
+
+\begin{lemma}[Seeds are valid states]
+  \label{lem:seed-valid}
+  For every $s \notin \Phiset$ and every pair $\{a,b\} \subseteq N(s)
+  \setminus \Phiset$, the state $(P_{ab}, X_{ab}, \Phiset)$ satisfies
+  (I1)--(I3), except that $P_{ab}$ may be closed (when $ab \in E$).
+\end{lemma}
+
+\begin{proof}
+  (I1): $P_{ab}$ is a path on three vertices of $G-\Phiset$; it is induced
+  unless $ab \in E$, in which case $\{a,s,b\}$ is a triangle and is recorded
+  by Lemma~\ref{lem:closure}. (I2): every vertex of $X_{ab}$ is adjacent to the
+  interior vertex $s$, so Lemma~\ref{lem:interior-excluded} applies. (I3): an
+  available vertex is not in $N(s) \setminus \{a,b\}$, hence its neighbours on
+  $P_{ab}$ can only be $a$ and $b$.
+\end{proof}
+
+Every induced cycle $C$ of $G - \Phiset$ through $s$ contains exactly one of
+the seed paths $P_{ab}$, namely the one with $\{a,b\} = N_C(s)$. Because the
+path is extended non-deterministically only at its back
+(Section~\ref{sec:alg-growth}), each such cycle corresponds to a single branch
+of the search below that seed. In the edge-seeded version, a cycle through $s$
+is reachable both from the seed $s a$ and from the seed $s b$; pair seeding
+removes this duplication.
+
+% ---------------------------------------------------------------------
+\section{Growing the Path}
+\label{sec:alg-growth}
+
+From a seed, the path is grown by two kinds of moves: forced moves at the
+front and branching moves at the back.
+
+\subsection{Forced extensions at the front}
+
+For a state $(P,X,\Phiset)$ we define the set of \emph{front candidates}
+\[
+  F(P,X,\Phiset) = N(x_0) \cap A(P,X,\Phiset).
+\]
+The neighbour of $x_0$ on any induced cycle containing $P$ must be one of
+these vertices, which gives two pruning rules.
+
+\begin{lemma}[Forced front and dead front]
+  \label{lem:dead-front}
+  Let $(P,X,\Phiset)$ satisfy (I1)--(I3), $k \ge 2$, and $x_0 x_k \notin E$.
+  Let $C$ be an induced cycle of $G - \Phiset$ containing $P$ as a subpath and
+  let $y$ be the neighbour of $x_0$ on $C$ different from $x_1$. Then
+  $y \in F(P,X,\Phiset)$. Consequently:
+  \begin{enumerate}
+    \item[(a)] if $F(P,X,\Phiset) = \emptyset$, no induced cycle of
+               $G - \Phiset$ contains $P$ as a subpath (\emph{dead front});
+    \item[(b)] if $F(P,X,\Phiset) = \{y\}$, every such cycle contains the path
+               $yP = y\,x_0 \cdots x_k$ (\emph{forced front}).
+  \end{enumerate}
+\end{lemma}
+
+\begin{proof}
+  Since $C$ lies in $G - \Phiset$, $y \notin \Phiset$, and by (I2)
+  $y \notin X$. If $y \in V(P)$, then $y$ is a vertex of $P$ other than $x_1$
+  adjacent to $x_0$; as $P$ is induced, the only candidate is $y = x_k$,
+  contradicting $x_0x_k \notin E$. Hence $y \in A(P,X,\Phiset) \cap N(x_0)$.
+  Parts (a) and (b) follow immediately.
+\end{proof}
+
+When a forced vertex $y$ is attached to the front, nothing has to be added to
+the excluded set: since $y$ was the only front candidate, every other
+neighbour of the new interior vertex $x_0$ already lies in
+$V(P) \cup X \cup \Phiset$, so (I2) and (I3) are preserved. If $y$ happens to
+be adjacent to $x_k$, the new path is closed and Lemma~\ref{lem:closure}
+applies. Forced moves are repeated as long as the front has exactly one
+candidate; this is the procedure \textsc{ForceFront} in
+Algorithm~2.
+
+The dead-front rule~(a) has no counterpart in~\cite{krajciova2025}, where a
+path whose end has no admissible neighbour was simply not extended at that end
+but the search continued at the other end. In the one-sided scheme used here,
+the front can only grow by forced moves, so an empty front candidate set means
+that the branch cannot produce any cycle at all.
+
+\subsection{Branching extensions at the back}
+
+If the front is neither closed nor dead nor forced, the algorithm branches at
+the back. For every $w \in N(x_k) \cap A(P,X,\Phiset)$ it distinguishes the two
+cases of Lemma~\ref{lem:back-extension}:
+\begin{itemize}
+  \item if $w x_0 \in E$, the set $V(P) \cup \{w\}$ induces a cycle of length
+        $k+2$, which is recorded; no recursion is needed, because no longer
+        induced cycle contains $Pw$;
+  \item otherwise the algorithm recurses on the state
+        \[
+          \bigl(Pw,\; X \cup (N(x_k) \setminus (V(P) \cup \{w\})),\;
+          \Phiset\bigr).
+        \]
+\end{itemize}
+The vertices added to the excluded set are the remaining neighbours of $x_k$,
+which becomes an interior vertex of $Pw$; by
+Lemma~\ref{lem:interior-excluded} this preserves (I2), and since every
+available vertex adjacent to the new interior vertex is now excluded, (I3) is
+preserved as well. In a $d$-regular graph, at most $d-2$ vertices are added in
+each step. Figure~\ref{fig:growth} illustrates both kinds of moves.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      vtx/.style={circle, fill=black, inner sep=1.6pt},
+      exc/.style={circle, draw=gray, fill=white, inner sep=1.6pt},
+      cand/.style={circle, draw=black, fill=white, inner sep=1.6pt},
+      every label/.style={font=\small}]
+    \foreach \i in {0,...,4} { \node[vtx, label=above:$x_{\i}$] (x\i) at (1.6*\i,0) {}; }
+    \draw[very thick] (x0) -- (x1) -- (x2) -- (x3) -- (x4);
+    % excluded neighbours of interior vertices
+    \foreach \i in {1,2,3} { \node[exc] (e\i) at (1.6*\i,-1.1) {}; \draw[gray, dashed] (x\i) -- (e\i); }
+    % front: single candidate y
+    \node[cand, label=left:$y$] (y) at (-1.4,0) {};
+    \draw[->, thick] (x0) -- (y);
+    \node[exc] (f1) at (-0.9,-1.0) {}; \draw[gray, dashed] (x0) -- (f1);
+    % back candidates
+    \node[cand, label=right:$w_1$] (w1) at (7.8,0.8) {};
+    \node[cand, label=right:$w_2$] (w2) at (7.8,-0.8) {};
+    \draw[->, thick] (x4) -- (w1);
+    \draw[->, thick] (x4) -- (w2);
+    \node[font=\small, gray] at (2.4,-1.6) {excluded set $X$};
+  \end{tikzpicture}
+  \caption{Growing the path. Grey vertices are excluded. The front $x_0$ has a
+           single candidate $y$, so $y$ is attached by a forced move. The back
+           $x_4$ has two candidates $w_1, w_2$, and the search branches.}
+  \label{fig:growth}
+\end{figure}
+
+\subsection{The residual bound}
+
+The last pruning rule bounds the length of any cycle the current branch can
+still produce.
+
+\begin{lemma}[Residual bound]
+  \label{lem:residual}
+  Let $(P,X,\Phiset)$ satisfy (I2). Every induced cycle of $G - \Phiset$ that
+  contains $P$ as a subpath has at most
+  \[
+    R(P,X,\Phiset) = |V(P)| + |A(P,X,\Phiset)| = n - |X \cup \Phiset|
+  \]
+  vertices (using $V(P) \cap \Phiset = \emptyset$). Hence, if
+  $R(P,X,\Phiset) \le \ell$, where $\ell$ is the length of the best cycle found
+  so far, the branch can be abandoned.
+\end{lemma}
+
+\begin{proof}
+  The vertices of such a cycle lie in $V(P)$ or outside $P$; those outside $P$
+  are not in $\Phiset$ (the cycle lies in $G-\Phiset$) and not in $X$
+  by~(I2), so they belong to $A(P,X,\Phiset)$.
+\end{proof}
+
+Lemma~\ref{lem:residual} corresponds to Lemma~6 of~\cite{krajciova2025}.
+The excluded set is essential here: without it, the quantity
+$|V(P)| + |V \setminus (V(P) \cup \Phiset)| = n - |\Phiset|$ is constant within
+the search from a fixed start vertex, and the test degenerates into the outer
+stopping rule of Section~\ref{sec:alg-outer}. Because every step of the path
+excludes up to $d-2$ further vertices, $R$ decreases by up to $d-1$ per step,
+and the rule becomes more effective as $d$ grows. Its practical effect is
+measured in Section~\ref{sec:ablation}.
+
+% ---------------------------------------------------------------------
+\section{Global Cutoff by the Upper Bound}
+\label{sec:alg-cutoff}
+
+Theorem~\ref{thm:regular-upper-bound} gives
+$\iota(G) \le U(n,d) = \bigl\lfloor \tfrac{d}{2(d-1)}\, n \bigr\rfloor$ for
+every $d$-regular graph on $n$ vertices. Therefore, once the algorithm records
+a cycle of length $U(n,d)$, the answer is known and the whole search can be
+terminated. For $d=3,4,5,6$ the cutoff equals $\lfloor 3n/4 \rfloor$,
+$\lfloor 2n/3 \rfloor$, $\lfloor 5n/8 \rfloor$ and $\lfloor 3n/5 \rfloor$.
+
+The cutoff costs nothing to check and is very effective on graphs whose
+longest induced cycle attains the bound, because those are exactly the graphs
+for which the residual bound can never prove optimality on its own. On graphs
+with $\iota(G) < U(n,d)$ it has no effect. The fraction of graphs that attain
+the bound in our data sets is reported in Chapter~\ref{chap:results}
+\TODO{fill in percentage per $(n,d)$}.
+
+The cutoff is the only part of the algorithm that uses regularity. If it is
+disabled, the algorithm remains correct for arbitrary graphs (see
+Remark~\ref{rem:non-regular}).
+
+% ---------------------------------------------------------------------
+\section{Outer Loop and the Processed Set}
+\label{sec:alg-outer}
+
+The outer loop runs through the vertices in the fixed order
+$v_1, \dots, v_n$. When vertex $v_i$ is processed, all seeds at $v_i$ are
+explored in $G - \{v_1, \dots, v_{i-1}\}$, and afterwards $v_i$ is added to
+$\Phiset$. This is the peeling reduction of~\cite{krajciova2025}, whose
+Lemmas~4 and~5 hold for arbitrary graphs with the same proofs. In the present
+notation they read as follows.
+
+\begin{lemma}[Peeling]
+  \label{lem:peeling}
+  Let $\Phiset_i = \{v_1, \dots, v_{i-1}\}$ and let $\iota_v(H)$ denote the
+  length of a longest induced cycle of $H$ through $v$ (or $0$ if there is
+  none). Then
+  \[
+    \iota(G) = \max_{1 \le i \le n} \iota_{v_i}\bigl(G - \Phiset_i\bigr).
+  \]
+  Moreover, if $\ell \ge \max_{j < i} \iota_{v_j}(G - \Phiset_j)$ and
+  $n - (i-1) \le \ell$, then $\iota(G) \le \ell$.
+\end{lemma}
+
+\begin{proof}
+  Let $C$ be a longest induced cycle of $G$ and let $v_i$ be its vertex with
+  the smallest index. Then $C$ lies in $G - \Phiset_i$ and passes through
+  $v_i$, so $\iota(G) = |C| \le \iota_{v_i}(G-\Phiset_i)$; the reverse
+  inequality is trivial because every induced cycle of an induced subgraph is
+  an induced cycle of $G$. For the second statement, any induced cycle that
+  avoids $v_1, \dots, v_{i-1}$ has at most $n-(i-1)$ vertices.
+\end{proof}
+
+The second part of Lemma~\ref{lem:peeling} is the outer stopping rule: as soon
+as the number of unprocessed vertices does not exceed the best length found,
+the loop ends. The processed set also restricts the seeds: a pair $\{a,b\}$
+with $a \in \Phiset$ or $b \in \Phiset$ is skipped, because every cycle using
+it has already been examined.
+
+% ---------------------------------------------------------------------
+\section{The Complete Algorithm}
+\label{sec:alg-pseudocode}
+
+Algorithms~1 and~2 combine all rules of this
+chapter. The global variables are the best length $\ell$, a witness cycle
+$C^\ast$, the processed set $\Phiset$ and the cutoff $U = U(n,d)$. The
+procedure \textsc{Record}$(Q)$ sets $\ell \gets |V(Q)|$ and $C^\ast \gets Q$
+whenever $|V(Q)| > \ell$.
+
+% --- Pseudocode without algorithmicx (works with any template) ---------
+\makeatletter
+\newcounter{licline}
+\newenvironment{licpseudo}{%
+  \setcounter{licline}{0}\par\smallskip\small
+  \begin{list}{}{\setlength{\leftmargin}{2em}\setlength{\labelwidth}{1.6em}%
+    \setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\topsep}{0pt}}}%
+  {\end{list}\smallskip}
+% \licS{indent level}{text}  numbered line; \licN{level}{text} unnumbered
+\newcommand{\licS}[2]{\refstepcounter{licline}%
+  \item[\footnotesize\arabic{licline}:]\hspace*{#1\dimexpr1.5em\relax}#2}
+\newcommand{\licN}[2]{\item[]\hspace*{#1\dimexpr1.5em\relax}#2}
+\newcommand{\licC}[1]{\hfill$\triangleright$~#1}
+\newcommand{\kw}[1]{\textbf{#1}}
+\makeatother
+
+\begin{figure}[ht]
+  \hrule\smallskip
+  \noindent\textbf{Algorithm 1:} \textsc{LongestInducedCycle}$(G)$\label{alg:main}
+  \smallskip\hrule
+  \begin{licpseudo}
+    \licN{0}{\kw{Require:} a $d$-regular graph $G$ with vertices $v_1, \dots, v_n$}
+    \licN{0}{\kw{Ensure:} $\iota(G)$ and an induced cycle $C^\ast$ of that length}
+    \licS{0}{$U \gets \lfloor d n / (2(d-1)) \rfloor$;\quad $\ell \gets 0$;\quad
+             $C^\ast \gets \emptyset$;\quad $\Phiset \gets \emptyset$}
+    \licS{0}{\kw{for} $i = 1, \dots, n$ \kw{do}}
+    \licS{1}{\kw{if} $n - |\Phiset| \le \ell$ \kw{or} $\ell = U$ \kw{then break}
+             \licC{Lemma~\ref{lem:peeling}, cutoff}}
+    \licS{1}{$s \gets v_i$}
+    \licS{1}{\kw{for all} pairs $\{a,b\} \subseteq N(s) \setminus \Phiset$ \kw{do}}
+    \licS{2}{\textsc{Extend}$\bigl(b\,s\,a,\; N(s) \setminus \{a,b\}\bigr)$
+             \licC{seed, Lemma~\ref{lem:seed-valid}}}
+    \licS{2}{\kw{if} $\ell = U$ \kw{then break}}
+    \licS{1}{\kw{end for}}
+    \licS{1}{$\Phiset \gets \Phiset \cup \{s\}$}
+    \licS{0}{\kw{end for}}
+    \licS{0}{\kw{return} $(\ell, C^\ast)$}
+  \end{licpseudo}
+  \hrule
+\end{figure}
+
+\begin{figure}[ht]
+  \hrule\smallskip
+  \noindent\textbf{Algorithm 2:} \textsc{Extend}$(P, X)$ and
+  \textsc{ForceFront}$(P, X)$\label{alg:extend}
+  \smallskip\hrule
+  \begin{licpseudo}
+    \licS{0}{\kw{procedure} \textsc{Extend}$(P = x_0 \cdots x_k,\; X)$}
+    \licS{1}{\kw{if} $n - |X \cup \Phiset| \le \ell$ \kw{or} $\ell = U$
+             \kw{then return} \licC{Lemma~\ref{lem:residual}, cutoff}}
+    \licS{1}{$(P, \mathit{status}) \gets \textsc{ForceFront}(P, X)$}
+    \licS{1}{\kw{if} $\mathit{status} \ne \textsc{open}$ \kw{then return}
+             \licC{closed or dead}}
+    \licS{1}{\kw{for all} $w \in N(x_k) \setminus (V(P) \cup X \cup \Phiset)$ \kw{do}}
+    \licS{2}{\kw{if} $w x_0 \in E$ \kw{then}}
+    \licS{3}{\textsc{Record}$(P w)$ \licC{Lemma~\ref{lem:back-extension}(b)}}
+    \licS{2}{\kw{else}}
+    \licS{3}{\textsc{Extend}$\bigl(P w,\; X \cup (N(x_k) \setminus (V(P) \cup \{w\}))\bigr)$}
+    \licS{2}{\kw{end if}}
+    \licS{2}{\kw{if} $\ell = U$ \kw{then return}}
+    \licS{1}{\kw{end for}}
+    \licS{0}{\kw{end procedure}}
+    \licN{0}{}
+    \licS{0}{\kw{procedure} \textsc{ForceFront}$(P = x_0 \cdots x_k,\; X)$}
+    \licS{1}{\kw{loop}}
+    \licS{2}{\kw{if} $x_0 x_k \in E$ \kw{then}
+             \textsc{Record}$(P)$; \kw{return} $(P, \textsc{closed})$
+             \licC{Lemma~\ref{lem:closure}}}
+    \licS{2}{$F \gets N(x_0) \setminus (V(P) \cup X \cup \Phiset)$}
+    \licS{2}{\kw{if} $F = \emptyset$ \kw{then return} $(P, \textsc{dead})$
+             \licC{Lemma~\ref{lem:dead-front}(a)}}
+    \licS{2}{\kw{if} $|F| \ge 2$ \kw{then return} $(P, \textsc{open})$}
+    \licS{2}{$P \gets y P$ where $F = \{y\}$ \licC{Lemma~\ref{lem:dead-front}(b)}}
+    \licS{1}{\kw{end loop}}
+    \licS{0}{\kw{end procedure}}
+  \end{licpseudo}
+  \hrule
+\end{figure}
+
+Note that the forced vertices added by \textsc{ForceFront} belong to the local
+copy of $P$ of the current call of \textsc{Extend}; they are discarded when
+the call returns, so that sibling branches start again from the same path.
+
+% ---------------------------------------------------------------------
+\section{Correctness}
+\label{sec:alg-correctness}
+
+\begin{theorem}
+  \label{thm:alg-correct}
+  For every $d$-regular graph $G$ with $d \ge 2$, Algorithm~1
+  returns $\iota(G)$ together with an induced cycle of that length.
+\end{theorem}
+
+\begin{proof}
+  \emph{Soundness.} By Lemma~\ref{lem:seed-valid}, every seed satisfies
+  (I1)--(I3), and the discussion in Section~\ref{sec:alg-growth} shows that
+  forced front moves and back extensions preserve the invariants. A cycle is
+  recorded only in one of three situations: a closed path
+  (Lemma~\ref{lem:closure}), a back extension by a vertex adjacent to the
+  front (Lemma~\ref{lem:back-extension}(b)), or a closed seed (triangle). In
+  each case the recorded vertex set induces a cycle, so $\ell \le \iota(G)$
+  holds at all times, and $C^\ast$ is an induced cycle of length $\ell$.
+
+  \emph{Completeness.} Let $C$ be a longest induced cycle of $G$ and let $s = v_i$
+  be its vertex with the smallest index. If the outer loop stops before
+  reaching $s$, then either $\ell = U \ge |C|$ by
+  Theorem~\ref{thm:regular-upper-bound}, or $\ell \ge n - |\Phiset| \ge |C|$,
+  since $C$ avoids $\Phiset$. Otherwise, when $s$ is processed,
+  $C \subseteq G - \Phiset$ and the seed with $\{a,b\} = N_C(s)$ is explored.
+  We show by induction that, unless the search is pruned by the residual bound
+  or the cutoff, there is a chain of calls of \textsc{Extend} whose path is
+  always a subpath of $C$, and that $C$ is eventually recorded.
+
+  Let $P \subseteq C$ be the path of the current call. If $x_0x_k \in E$, then
+  by Lemma~\ref{lem:closure} $C = P + x_kx_0$, and $C$ is recorded. Otherwise,
+  by Lemma~\ref{lem:dead-front}, the front candidate set contains the neighbour
+  of $x_0$ on $C$, so the front is not dead, and a forced vertex, if any, is
+  that neighbour; hence the path after \textsc{ForceFront} is still a subpath of
+  $C$. Let $w$ be the neighbour of $x_k$ on $C$ other than $x_{k-1}$. By~(I2)
+  $w \notin X$, $w \notin \Phiset$, and $w \notin V(P)$ because $x_0x_k \notin E$.
+  Thus $w$ is among the vertices tried in the loop of \textsc{Extend}. If
+  $wx_0 \in E$, Lemma~\ref{lem:back-extension}(b) shows that $C = V(P)\cup\{w\}$
+  and $C$ is recorded; otherwise the algorithm recurses on $Pw \subseteq C$.
+  Since the path grows in every step, $C$ is recorded after finitely many steps.
+
+  Finally, if the chain is interrupted by the residual bound, then by
+  Lemma~\ref{lem:residual} $|C| \le R \le \ell$ at that moment; if it is
+  interrupted by the cutoff, $\ell = U \ge |C|$. In all cases the final value of
+  $\ell$ is at least $|C| = \iota(G)$, which together with soundness proves
+  $\ell = \iota(G)$.
+\end{proof}
+
+\begin{remark}[Non-regular graphs]
+  \label{rem:non-regular}
+  Regularity is used only for the cutoff $U(n,d)$. If the cutoff is replaced
+  by $U = n$, the proof of Theorem~\ref{thm:alg-correct} goes through
+  verbatim for every finite graph, and the algorithm computes $\iota(G)$ for
+  graphs of bounded maximum degree as well. A cutoff for non-regular graphs
+  would require an upper bound in terms of the degree sequence, which we do not
+  pursue here.
+\end{remark}
+
+% ---------------------------------------------------------------------
+\section{Complexity}
+\label{sec:alg-complexity}
+
+The problem of deciding whether a graph contains an induced cycle of length at
+least $k$ is NP-complete in general graphs, and it is conjectured to remain
+NP-complete for cubic graphs~\cite{henning2016}. An exponential worst case is
+therefore expected, and the aim of the pruning rules is to keep the search
+small on the instances of interest, not to change its worst-case order.
+
+\paragraph{Depth of the search.} The depth of the recursion is limited by the
+length of the paths it constructs. These paths are induced paths, not cycles,
+so the upper bound of Theorem~\ref{thm:regular-upper-bound} does not apply to
+them directly; the following lemma provides the corresponding bound for paths.
+
+\begin{lemma}[Length of induced paths]
+  \label{lem:induced-path-length}
+  Let $G$ be a $d$-regular graph on $n$ vertices, $d \ge 3$, and let $P$ be an
+  induced path in $G$ with $k \ge 2$ vertices. Then
+  \[
+    k(d-2) + 2 \le d(n-k),
+    \qquad\text{and consequently}\qquad
+    k \le L(n,d) = \left\lfloor \frac{dn-2}{2(d-1)} \right\rfloor .
+  \]
+\end{lemma}
+
+\begin{proof}
+  Since $P$ is induced and $k \ge 2$, each of its two ends has exactly one
+  neighbour on $P$ and therefore $d-1$ neighbours outside $P$, and each of the
+  $k-2$ interior vertices has exactly two neighbours on $P$ and therefore
+  $d-2$ neighbours outside $P$. Hence the number of edges between $V(P)$ and
+  $V(G) \setminus V(P)$ is
+  \[
+    2(d-1) + (k-2)(d-2) = k(d-2) + 2 .
+  \]
+  Each of the $n-k$ vertices outside $P$ is an end of at most $d$ of these
+  edges, which gives $k(d-2) + 2 \le d(n-k)$. Rearranging,
+  $k(2d-2) \le dn - 2$, and since $k$ is an integer, $k \le L(n,d)$.
+\end{proof}
+
+Note that $L(n,d) \le U(n,d)$, so induced paths are never longer than the
+longest possible induced cycle. By invariant~(I1), every path on which
+\textsc{Extend} is called is induced: a back extension that would close a
+cycle is recorded without recursion
+(Lemma~\ref{lem:back-extension}(b)), and a forced front move that closes the
+path ends the call (Lemma~\ref{lem:closure}). Every recursive call adds at
+least one vertex to a path that starts with the three vertices of a seed.
+Therefore the paths have at most $L(n,d)$ vertices, the recursion below a seed
+has at most $L(n,d) - 2$ levels, and since every call branches into at most
+$d-1$ calls (the back $x_k$ has $d$ neighbours, one of which is $x_{k-1}$), the
+number of calls below one seed is at most
+\[
+  \sum_{j=0}^{L(n,d)-3} (d-1)^j \;\le\; (d-1)^{L(n,d)-2}.
+\]
+
+\paragraph{Work per call.} Apart from the recursive calls, one call of
+\textsc{Extend} performs:
+\begin{itemize}
+  \item the residual bound: a constant number of word operations and one
+        \texttt{popcount};
+  \item \textsc{ForceFront}: every iteration of its loop scans the $d$
+        neighbours of the current front, so a call that adds $f$ forced
+        vertices costs $O(d(f+1))$; since forced vertices extend the path,
+        $f \le L(n,d)$;
+  \item the loop over the at most $d$ neighbours $w$ of the back: for each
+        candidate, the implementation scans the $d$ neighbours of $w$ (the
+        consistency check of Section~\ref{sec:alg-implementation}) and the $d$
+        neighbours of $x_k$ (the update of $X$ and its restoration after the
+        recursive call), in total $O(d^2)$.
+\end{itemize}
+The work per call is therefore $O(d^2 + d\,L(n,d)) = O(dn)$, using
+$d < n$ and $L(n,d) < n$; both the neighbour scans for each candidate and long
+chains of forced extensions contribute to this bound. In the
+implementation, \textsc{ForceFront} is executed once per call, exactly as in
+Algorithm~2, so forced extensions are not repeated for different candidates.
+
+\paragraph{Total running time.} With at most $n$ start vertices and
+$\binom{d}{2}$ seeds per start vertex, the running time is
+\[
+  O\!\left(n \cdot d^2 \cdot (d-1)^{L(n,d)-2} \cdot d\,n\right)
+  \;=\;
+  O\!\left(n^2\, d^3\, (d-1)^{L(n,d)}\right),
+  \qquad L(n,d) = \left\lfloor \frac{dn-2}{2(d-1)} \right\rfloor .
+\]
+Since $L(n,d) \le \frac{d}{2(d-1)}\,n$, the exponential part is at most
+$c_d^{\,n}$ with $c_d = (d-1)^{d/(2(d-1))}$; the polynomial factors do not
+change the base.
+
+Table~\ref{tab:growth-base} lists $c_d$ for small degrees.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}ccc@{}}
+    \toprule
+    $d$ & $c_d = (d-1)^{d/(2(d-1))}$ & observed growth \\
+    \midrule
+    3 & $2^{3/4} \approx 1.68$ & \TODO{fit from Ch.~\ref{chap:results}} \\
+    4 & $3^{2/3} \approx 2.08$ & \TODO{} \\
+    5 & $4^{5/8} \approx 2.38$ & \TODO{} \\
+    6 & $5^{3/5} \approx 2.63$ & \TODO{} \\
+    \bottomrule
+  \end{tabular}
+  \caption{Base of the worst-case exponential bound for small degrees,
+           compared with the growth rate fitted to the measured running
+           times.}
+  \label{tab:growth-base}
+\end{table}
+
+The bound is far from tight. It ignores that an induced path excludes $d-2$
+vertices in every step, so that the number of induced paths is much smaller
+than the number of walks, and it ignores all pruning rules. The measured
+running times in Section~\ref{sec:runtime} grow considerably more slowly
+\TODO{confirm and quote the fitted bases}.
+
+The memory consumption is linear in the size of the graph. The recursion has
+at most $L(n,d) < n$ levels, and every frame stores three masks, a few indices
+and the list of at most $d-1$ vertices added to $X$ in that step, that is,
+$O(d)$ words, while the path itself is stored once in a shared double-ended
+queue. Together with the adjacency lists this gives $O(dn)$ memory.
+
+% ---------------------------------------------------------------------
+\section{Summary}
+
+We have described an exact algorithm for the longest induced cycle problem in
+$d$-regular graphs. It grows an induced path from a seed consisting of a start
+vertex and a pair of its neighbours, extends the path non-deterministically at
+the back and by forced moves at the front, and maintains an excluded set that
+guarantees that the path remains induced and that drives the residual bound.
+The search is cut by four rules (residual bound, dead front, closure and the
+global cutoff by the upper bound of Theorem~\ref{thm:regular-upper-bound}) and
+reduced by peeling processed vertices. We proved that the algorithm always
+returns $\iota(G)$ and that its running time is at most exponential with a base
+depending on $d$. Chapter~\ref{chap:software} describes how the algorithm is
+turned into a tool for computational experiments.

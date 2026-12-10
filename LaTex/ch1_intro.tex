@@ -1,0 +1,53 @@
+\chapter{Introduction}
+\label{chap:introduction}
+
+\section{Motivation}
+
+Induced cycles are a natural object at the intersection of structural and algorithmic graph theory. 
+From the structural point of view, they capture cycle behaviour under a strong restriction: the chosen cycle must be chordless, so the subgraph induced by its vertices is exactly the cycle itself. 
+From the algorithmic point of view, this makes the problem significantly harder than finding an arbitrary long cycle, since even graphs with many long cycles may have only short induced ones.
+
+In this thesis we study the problem of determining the length of a longest induced cycle in graphs of bounded degree, with the main focus on regular graphs. 
+This setting is motivated by several factors. 
+First, regular graphs form a rich and well-structured class in which both extremal behaviour and algorithmic performance can be studied systematically. 
+Second, regular graphs of small degree can be generated exhaustively for moderate orders, which makes them well suited for computational experiments. 
+Third, the author's bachelor thesis focused on the design and implementation of an algorithm for the longest induced cycle problem in cubic graphs, so it is only natural to expand to graphs of bounded degree, especially regular ones. % EDIT: "with bounded-degree" -> "of bounded degree"
+
+This thesis builds directly on the author's bachelor thesis~\cite{krajciova2025}. % EDIT: citation moved here
+That work introduced an exact backtracking algorithm based on growing induced paths, maintaining forbidden vertices to avoid chords, and pruning the search space using structural observations and upper bounds. 
+It also included computational experiments on bridgeless cubic graphs and formulated several conjectures suggested by the observed data.
+
+The present thesis extends this line of research in two directions. 
+The first direction is algorithmic: we move from cubic graphs to a broader bounded-degree setting, while still keeping regular graphs as the main experimental domain. 
+The second direction is structural and experimental: we investigate how the length of a longest induced cycle behaves in small regular graphs under additional restrictions such as girth, connectivity, cyclic connectivity, planarity, or circumference. % EDIT: added cyclic connectivity (named in the assignment); keep planarity/circumference only if Ch. 8 has results on them
+Particular attention is paid to graphs with extremal behaviour, that is, graphs whose longest induced cycles are unusually short or unusually long.
+
+A secondary motivation of this thesis is to better understand the practical behaviour of exact algorithms on graph instances that are, in principle, similar. 
+Even when all tested graphs have the same order and degree, the running time of an exact algorithm may still vary noticeably depending on finer structural properties of the graph. 
+This suggests that graph parameters beyond order and degree may play an important role in determining algorithmic hardness. 
+For this reason, we also include a short machine-learning-based exploratory study, whose purpose is not to replace exact methods, but to examine whether simple graph descriptors carry useful information about the length of a longest induced cycle or about the empirical difficulty of the computation.
+
+\section{Contributions}
+
+The main contributions of this thesis, compared to the bachelor thesis~\cite{krajciova2025}, are the following.
+
+\begin{itemize}
+  \item \emph{An exact algorithm for $d$-regular graphs.} We generalise the induced-path backtracking method from cubic to $d$-regular graphs of arbitrary degree. The new version seeds the search by pairs of neighbours of a start vertex, extends the path non-deterministically at one end only, abandons a branch as soon as the other end has no admissible continuation, and terminates as soon as a cycle attaining the general upper bound is found. We prove its correctness and analyse its complexity (Chapter~\ref{chap:algorithm}).
+  \item \emph{General bounds.} We show that every $d$-regular graph $G$ on $n$ vertices satisfies $g(G) \le \iota(G) \le \frac{d}{2(d-1)}\,n$, which generalises the cubic bound $3n/4$, and we discuss for which orders the upper bound is attained (Chapter~\ref{chap:bounds}).
+  \item \emph{Running time analysis.} We measure how the running time of the algorithm depends on the order and degree of the input graph, and we evaluate the effect of the individual pruning rules (Chapter~\ref{chap:results}).
+  \item \emph{A computational study of small regular graphs.} We determine the length of a longest induced cycle in classes of small $3$- and $4$-regular graphs, refined by girth, connectivity and cyclic connectivity, and describe the classes of graphs with extremely short and extremely long induced cycles (Chapter~\ref{chap:results}).
+  \item \emph{An exploratory study of instance hardness.} We examine to what extent simple graph descriptors predict the value of $\iota(G)$ and the running time of the exact algorithm (Chapter~\ref{chap:results}).
+  \item \emph{Implementation.} The algorithm and all experiments are implemented in C++ and made available together with the data sets (Appendices~\ref{app:manual} and~\ref{app:attachment}).
+\end{itemize}
+
+\section{Structure of the Thesis}
+
+Chapter~\ref{chap:preliminaries} introduces the terminology and notation used throughout the thesis.
+Chapter~\ref{chap:stateofart} surveys the state of the art: the complexity of induced subgraph problems, exact methods for the longest induced cycle problem, structural results on induced cycles in regular graphs, and the results of the bachelor thesis.
+Chapter~\ref{chap:goals} states the goals of the thesis and the hypotheses we test.
+Chapter~\ref{chap:methodology} describes the methodology: the graph data sets, the experimental setup, and the validation of the computed values.
+Chapter~\ref{chap:bounds} derives general lower and upper bounds on the length of a longest induced cycle in regular graphs.
+Chapter~\ref{chap:algorithm} presents the exact algorithm, its correctness proof, its complexity, and its implementation.
+Chapter~\ref{chap:results} contains the computational results: running times, the effect of pruning, the behaviour of $\iota(G)$ in classes of small regular graphs, graphs with extremal values, and the machine-learning study.
+Chapter~\ref{chap:discussion} discusses when the method works and where its limits lie, and Chapter~\ref{chap:conclusion} summarises the thesis and outlines future work.
+A short user manual and the contents of the electronic attachment are given in the appendices.

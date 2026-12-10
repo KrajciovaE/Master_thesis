@@ -1,0 +1,140 @@
+% =====================================================================
+%  Chapter 5 -- Methodology
+%  Packages: booktabs, xcolor (for \TODO)
+%  All \TODO{} items need YOUR data / decisions.
+% =====================================================================
+\providecommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\chapter{Methodology}
+\label{chap:methodology}
+
+This chapter describes how the computational results of
+Chapter~\ref{chap:results} were obtained: which graphs were studied and how
+they were generated (Section~\ref{sec:meth-data}), how the experiments were
+run and the running times measured (Section~\ref{sec:meth-setup}), how the
+computed values were validated (Section~\ref{sec:meth-validation}), and how
+the results were evaluated statistically (Section~\ref{sec:meth-eval}).
+
+% ---------------------------------------------------------------------
+\section{Graph Data Sets}
+\label{sec:meth-data}
+
+All regular graphs were generated with \texttt{genreg}~\cite{meringer1999},
+which lists the connected $d$-regular graphs of a given order up to
+isomorphism, optionally with a lower bound on the girth. For every graph,
+\texttt{genreg} output was converted to an adjacency-list format together
+with the girth and the size of a minimum edge cut
+\TODO{say which tool computed girth and min edge cut: genreg itself or your
+helper script}. We use three kinds of data sets.
+
+\paragraph{Exhaustive classes.} For small orders, all $d$-regular graphs of a
+given order were processed. These data sets allow statements about the
+minimum and maximum of $\iota(G)$ over a whole class and are the basis of
+Goals G2 and G3. \TODO{list: $d=3$, $n \le \dots$; $d=4$, $n \le \dots$; with
+the number of graphs per class, e.g.\ in a table.}
+
+\paragraph{Sampled classes.} For larger orders, the number of graphs is too
+large to process all of them, so a sample of $500$ graphs was taken from each
+class $(d,n)$. The sampled data set contains $5600$ graphs: cubic graphs on
+$20$, $22$, $24$ and $26$ vertices, $4$-regular graphs on $20$ to $24$
+vertices, $5$-regular graphs on $20$ and $22$ vertices, and $6$-regular graphs
+on $20$ vertices, where only $50$ graphs were available. All sampled graphs
+have girth at least $4$. \TODO{explain how the sample was drawn (first 500 in
+generation order, or random), and why girth $\ge 4$ (genreg girth parameter?).
+If the sample is the first graphs output by genreg, say so: it is not a
+uniform sample.}
+
+\paragraph{Graphs with known values.} Complete graphs $K_{d+1}$, complete
+bipartite graphs $K_{d,d}$ and hypercubes $Q_3, \dots, Q_6$ are used as test
+instances whose longest induced cycles are known
+(Section~\ref{sec:alg-testing}).
+
+\paragraph{Cyclic connectivity.} For the classes restricted by cyclic
+connectivity (Goal G2, hypothesis H4), the cyclic edge-connectivity
+$\lambda_c(G)$ of every graph was computed by
+\TODO{describe the method: e.g.\ enumerating edge cuts of size $< k$ and
+checking whether two sides contain a cycle, or a published algorithm; cite
+it}. Graphs were then grouped by $\lambda_c(G)$.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}cccc@{}}
+    \toprule
+    $d$ & $n$ & graphs & exhaustive / sampled \\
+    \midrule
+    3 & \TODO{} & \TODO{} & exhaustive \\
+    4 & \TODO{} & \TODO{} & exhaustive \\
+    3 & 20--26 & $4 \times 500$ & sampled \\
+    4 & 20--24 & \TODO{$5 \times 500$?} & sampled \\
+    5 & 20, 22 & $2 \times 500$ & sampled \\
+    6 & 20 & 50 & sampled \\
+    \bottomrule
+  \end{tabular}
+  \caption{Overview of the data sets. \TODO{check the counts: $4\cdot500 + 5\cdot500 + 2\cdot500 + 50 = 5550$, but the text says 5600.}}
+  \label{tab:datasets}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Experimental Setup and Time Measurement}
+\label{sec:meth-setup}
+
+All experiments were run on \TODO{CPU model, number of cores, RAM, operating
+system}. The program was compiled with \texttt{g++ 17} using the
+options \texttt{-O2 -std=c++17} and runs in a single thread; graphs are
+processed one after another.
+
+The running time of a graph is measured with \texttt{std::chrono::steady\_clock}
+immediately before and after the call of the solver. It therefore excludes
+reading the input and computing the graph descriptors. The resolution of the
+measurement is one microsecond. Since most running times are well below one
+millisecond, individual measurements are affected by noise from the operating
+system; we therefore report medians over classes of graphs rather than single
+values, and use logarithmic scales for plots of running times.
+\TODO{if you repeat each measurement several times and take the minimum or
+median, say so here.}
+
+For the ablation study (Section~\ref{sec:ablation}), every variant of the
+algorithm is run on exactly the same graphs, so that differences in running
+time can be attributed to the switched-off rule.
+
+% ---------------------------------------------------------------------
+\section{Validation of Computed Values}
+\label{sec:meth-validation}
+
+Every value of $\iota(G)$ reported in this thesis is accompanied by a witness
+cycle returned by the program, which is checked to be an induced cycle of $G$.
+This guarantees that no reported value is too large. To guard against values
+that are too small, the implementation was compared with an independent
+exhaustive search and with graphs of known $\iota$, as described in
+Section~\ref{sec:alg-testing}. Since all variants of the ablation study must
+return the same values, they provide an additional consistency check on the
+full data sets.
+
+% ---------------------------------------------------------------------
+\section{Statistical Evaluation}
+\label{sec:meth-eval}
+
+\paragraph{Classes of graphs.} For Goals G2 and G3, graphs are grouped by
+degree $d$, order $n$, girth $g$, edge-connectivity $\lambda$ and, where
+available, cyclic edge-connectivity $\lambda_c$. For every class we report the
+number of graphs and the minimum, maximum and mean of $\iota(G)$, as well as
+the ratio $\iota(G)/n$, which allows comparison across orders. Graphs attaining
+the minimum or maximum of their class are stored separately and examined by
+hand to identify common structure.
+
+\paragraph{Growth of the running time.} For Goal G1 we fit, for every degree
+$d$, a model $t(n) \approx a \cdot c^{\,n}$ to the median running times of the
+classes $(d,n)$ by linear regression of $\log t$ on $n$. The fitted base $c$ is
+compared with the worst-case base of Chapter~\ref{chap:algorithm}.
+
+\paragraph{Learning experiments.} For Goal G4, each graph is described by
+the features regularity, order, minimum edge cut, girth, number of triangles,
+number of induced $4$-cycles, diameter and average distance. Three tasks are
+considered: regression of the logarithm of the running time, regression of
+$\iota(G)$, and classification of graphs into easy and hard instances, either
+by a global threshold of $0.606$\,ms or into three classes (easy, medium,
+hard) within each class $(d,n)$ by terciles of the running time.
+\TODO{name the models (e.g.\ linear regression, random forest, gradient
+boosting), the train/test split or cross-validation, and the metrics:
+$R^2$ and mean absolute error for regression, accuracy and macro-averaged
+$F_1$ for classification. Feature importances: say how they were computed.}

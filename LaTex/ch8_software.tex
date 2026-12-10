@@ -1,0 +1,353 @@
+% =====================================================================
+%  Chapter 8 -- Software Design and Implementation
+%  Packages: booktabs, tikz (\usetikzlibrary{positioning,arrows.meta}), xcolor
+%  Describes lic.cpp and run_tests.py.
+% =====================================================================
+\providecommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\chapter{Software Design and Implementation}
+\label{chap:software}
+
+The algorithm of Chapter~\ref{chap:algorithm} is only one part of the software
+developed in this thesis. To answer the research questions of
+Chapter~\ref{chap:goals}, it has to be run on tens of thousands of graphs,
+its results have to be collected together with graph descriptors, checked
+for correctness, and analysed statistically. This chapter describes the
+requirements on this software (Section~\ref{sec:sw-requirements}), its
+architecture (Section~\ref{sec:sw-architecture}), the solver
+(Section~\ref{sec:alg-implementation}), its command-line interface
+(Section~\ref{sec:sw-cli}), the analysis layer (Section~\ref{sec:sw-analysis}),
+the testing procedure (Section~\ref{sec:alg-testing}) and the measures taken to
+make the results reproducible (Section~\ref{sec:sw-repro}).
+
+% ---------------------------------------------------------------------
+\section{Requirements}
+\label{sec:sw-requirements}
+
+The requirements follow from the goals of the thesis. Goals G1--G3 need an
+exact solver that can be run on large collections of graphs; Goal G4 and the
+ablation study need structured output that can be processed by standard data
+analysis tools.
+
+\paragraph{Functional requirements.}
+\begin{enumerate}
+  \item[F1] Compute $\iota(G)$ and one longest induced cycle of a given
+            $d$-regular graph.
+  \item[F2] Process files of graphs produced by \texttt{genreg} without manual
+            intervention, one summary per file.
+  \item[F3] Produce a single table (CSV) with one row per graph, containing the
+            result, the running time and the graph descriptors used in the
+            learning experiments.
+  \item[F4] Allow each pruning rule to be switched off individually, so that
+            its effect can be measured.
+  \item[F5] Handle non-regular graphs of bounded degree when the cutoff based
+            on regularity is disabled.
+\end{enumerate}
+
+\paragraph{Non-functional requirements.}
+\begin{enumerate}
+  \item[N1] \emph{Performance:} a graph with about $30$ vertices should be
+            solved in milliseconds, so that classes of $10^4$--$10^5$ graphs
+            can be processed in minutes.
+  \item[N2] \emph{Verifiable correctness:} every reported value must come with
+            a witness that is checked automatically.
+  \item[N3] \emph{Reproducibility:} the same input must produce the same output
+            in the same order, and all experiments must be re-runnable from
+            the published code and data.
+  \item[N4] \emph{Portability:} the solver should build with a standard C++
+            compiler without external libraries.
+  \item[N5] \emph{Usability:} all modes must be reachable from the command
+            line, with a built-in help text.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Architecture and Data Flow}
+\label{sec:sw-architecture}
+
+The software is organised as a pipeline of independent stages that communicate
+through plain text files (Figure~\ref{fig:pipeline}). This keeps each stage
+simple, allows every intermediate result to be inspected and archived, and
+makes it possible to re-run a single stage without repeating the others.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      node distance=0.55cm and 0.65cm,
+      stage/.style={draw, rounded corners, fill=blue!6, minimum height=1.0cm,
+                    text width=2.15cm, align=center, font=\small},
+      file/.style={draw, fill=gray!8, minimum height=0.8cm, text width=2.15cm,
+                   align=center, font=\small\ttfamily},
+      arr/.style={-{Stealth[length=2mm]}, thick}]
+    \node[stage] (gen) {\texttt{genreg}\\ graph\\ generator};
+    \node[file, right=of gen] (asc) {.asc files\\[-2pt]\textrm{\scriptsize graphs, girth, min.\ cut}};
+    \node[stage, right=of asc] (lic) {\texttt{lic}\\ solver (C++)};
+    \node[file, below=1.0cm of lic] (csv) {dataset.csv\\[-2pt]\textrm{\scriptsize one row per graph}};
+    \node[file, above=0.6cm of lic] (sum) {summaries\\[-2pt]\textrm{\scriptsize per file (.txt)}};
+    \node[stage, left=of csv] (py) {analysis\\ \textrm{Python: pandas,} \textrm{scikit-learn}};
+    \node[file, left=of py] (out) {tables, figures,\\ models};
+    \node[stage, right=0.5cm of lic, text width=1.75cm, fill=green!6, font=\scriptsize] (test) {\texttt{run\_tests.py}\\ test suite};
+    \draw[arr] (gen) -- (asc);
+    \draw[arr] (asc) -- (lic);
+    \draw[arr] (lic) -- node[right, font=\scriptsize] {\texttt{-{}-dataset}} (csv);
+    \draw[arr] (lic) -- node[right, font=\scriptsize] {\texttt{-{}-batch}} (sum);
+    \draw[arr] (csv) -- (py);
+    \draw[arr] (py) -- (out);
+    \draw[arr, dashed] (test) -- (lic);
+  \end{tikzpicture}
+  \caption{Data flow of the software. Solid arrows show the experimental
+           pipeline; the test suite (dashed) runs the solver on generated
+           graphs and compares its results with an independent reference.}
+  \label{fig:pipeline}
+\end{figure}
+
+The stages are:
+\begin{enumerate}
+  \item \emph{Generation.} \texttt{genreg}~\cite{meringer1999} lists the
+        $d$-regular graphs of a given order. Its output is converted into
+        \texttt{.asc} files, in which every graph is stored with its girth and
+        minimum edge cut \TODO{name the conversion script}.
+  \item \emph{Solving.} The solver \texttt{lic} reads the \texttt{.asc}
+        files, computes $\iota(G)$ and a witness cycle for every graph, and
+        writes either a summary per file or one CSV table for a whole
+        directory.
+  \item \emph{Analysis.} Python scripts load the CSV table, aggregate the
+        results per class of graphs, fit the learning models and produce the
+        tables and figures of Chapter~\ref{chap:results}.
+  \item \emph{Testing.} A test suite runs the solver on generated graphs with
+        known or independently computed answers
+        (Section~\ref{sec:alg-testing}).
+\end{enumerate}
+
+The computationally expensive part, the exact search, is written in C++,
+while the analysis is written in Python, which offers mature libraries for
+data handling and machine learning. The CSV table is the only interface
+between the two languages.
+
+% ---------------------------------------------------------------------
+\section{The Solver}
+\label{sec:alg-implementation}
+
+The solver is implemented in C++20 in a single source file
+\texttt{lic.cpp} of about 800 lines without external dependencies
+(requirement N4).
+
+\subsection{Data structures}
+
+The graph is stored as adjacency lists (\texttt{vector<vector<int>>}) with
+vertices numbered $0, \dots, n-1$; the numbering defines the order of the outer
+loop. All vertex sets of the search state are represented as 64-bit unsigned
+integers in which bit $v$ is set if and only if vertex $v$ belongs to the set:
+\texttt{visitedMask} represents $V(P)$, \texttt{ignoredMask} the excluded set
+$X$, and \texttt{bannedMask} the processed set $\Phi$. The path itself is a
+\texttt{std::deque<int>}, which supports insertion and removal at both ends in
+constant time.
+
+This representation was chosen for three reasons. First, membership tests,
+insertions and deletions are single bit operations. Second, the residual bound
+$n - |X \cup \Phi|$ is computed by one bitwise \emph{or} and one
+\texttt{popcount} instruction, so it can be evaluated in every node of the
+search tree at negligible cost. Third, a mask fits in a machine word and can be
+passed to recursive calls by value: a child call works on its own copy, and
+nothing has to be undone when it returns. The only explicit restoration
+concerns the vertices added to $X$ during a back extension, which are recorded
+in a local list and removed before the next candidate is tried, and forced
+front vertices, which are removed from the deque in the same way. The price of
+this representation is the limit of $64$ vertices
+(Section~\ref{sec:sw-limitations}).
+
+\subsection{Mapping to the source code}
+
+Table~\ref{tab:code-map} relates the parts of the pseudocode of
+Chapter~\ref{chap:algorithm} to the functions of the implementation.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}lp{7.0cm}@{}}
+    \toprule
+    Function & Role \\
+    \midrule
+    \texttt{findInducedCycleMaskGeneral} & outer loop of Algorithm~1, outer stopping rule, cutoff \\
+    \texttt{inducedCycleUpperBound} & computes $U(n,d)$ \\
+    \texttt{firstExtension} & creates the seed $b\,s\,a$ and its excluded set \\
+    \texttt{dfsInducedCycleMaskGeneral} & \textsc{Extend}: residual bound, back extensions, closure \\
+    \texttt{applyForcedAdditions} & \textsc{ForceFront}: closure, dead and forced front \\
+    \texttt{closesCycle} & closure test used when forced extensions are disabled \\
+    \texttt{isInducedCycle} & validation of the returned witness \\
+    \texttt{solve} & runs the search, measures the time, validates the result \\
+    \texttt{runSingle}, \texttt{runBatch}, \texttt{runDataset} & the three operating modes \\
+    \bottomrule
+  \end{tabular}
+  \caption{Main functions of the solver.}
+  \label{tab:code-map}
+\end{table}
+
+The routine \texttt{applyForcedAdditions} is called once per call of
+\texttt{dfsInducedCycleMaskGeneral}, before the loop over the candidates, so
+that forced extensions are computed once per search node as in Algorithm~2.
+
+Before a candidate $w$ is attached to the back of the path, the implementation
+counts the neighbours of $w$ on $P$ other than the front and excludes $w$ if
+this number differs from one. Under invariant~(I3) this test always succeeds,
+so it acts only as a consistency check; instrumenting the program on 720
+random $d$-regular graphs with $d \in \{3,\dots,6\}$ and $n \le 30$ confirmed
+that it never rejected a candidate.
+
+\subsection{Time measurement}
+
+Running times are measured with \texttt{std::chrono::steady\_clock}
+immediately before and after the search, inside the function \texttt{solve}.
+They therefore exclude parsing the input, computing the graph descriptors and
+validating the witness, and are reported in milliseconds with microsecond
+resolution.
+
+% ---------------------------------------------------------------------
+\section{Command-Line Interface}
+\label{sec:sw-cli}
+
+All functionality is available through command-line options
+(requirement N5); Table~\ref{tab:cli} gives an overview, and the input and
+output formats are described in the user manual in
+Appendix~\ref{app:manual}.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}lp{8.2cm}@{}}
+    \toprule
+    Invocation & Effect \\
+    \midrule
+    \texttt{lic [FILE]} & solve one graph given as adjacency lists (from \texttt{FILE} or standard input) \\
+    \texttt{lic --batch F.asc} & solve all graphs of a \texttt{.asc} file and write a summary file \\
+    \texttt{lic --dataset DIR} & solve all \texttt{.asc} files of a directory and write one CSV table \\
+    \texttt{-o PATH} & output directory (batch) or CSV file (data set) \\
+    \texttt{--no-residual} & disable the residual bound \\
+    \texttt{--no-forced} & disable forced front extensions (and the dead-front rule) \\
+    \texttt{--no-deadfront} & disable the dead-front rule \\
+    \texttt{--no-cutoff} & disable the cutoff by $U(n,d)$; non-regular input is then accepted \\
+    \bottomrule
+  \end{tabular}
+  \caption{Command-line interface of the solver.}
+  \label{tab:cli}
+\end{table}
+
+The switches for the pruning rules (requirement F4) make the ablation study of
+Section~\ref{sec:ablation} a matter of running the same command with different
+options on the same input. Because every rule may only discard branches that
+cannot improve the result, all variants must return the same values; this is
+checked by the test suite. The option \texttt{--no-cutoff} also implements
+requirement F5: by Remark~\ref{rem:non-regular}, the algorithm without the
+cutoff is correct for arbitrary graphs.
+
+In data set mode, the files of a directory are processed in sorted order and
+the graphs of each file in their original order, so that repeated runs produce
+identical tables apart from the measured times (requirement N3).
+
+% ---------------------------------------------------------------------
+\section{Analysis Layer}
+\label{sec:sw-analysis}
+
+The CSV table produced by the solver contains, for every graph, its file,
+index, degree, order, minimum edge cut, girth, running time, $\iota(G)$ and the
+four structural descriptors (triangles, induced $4$-cycles, diameter, average
+distance). The analysis is implemented in Python with \texttt{pandas} for
+loading and aggregating the data, \texttt{scikit-learn} for the learning
+models and \texttt{matplotlib} for the figures \TODO{list the scripts and
+their purpose, e.g.\ \texttt{summary.py} (per-class statistics),
+\texttt{growth.py} (fit of running-time growth), \texttt{ml.py} (models of
+Section~\ref{sec:res-ml}); state library versions}.
+
+Separating the expensive computation from the analysis has a practical
+benefit: the solver runs once per data set, while the statistics, models and
+figures can be recomputed from the stored table in seconds whenever the
+analysis changes.
+
+% ---------------------------------------------------------------------
+\section{Testing and Validation}
+\label{sec:alg-testing}
+
+Correctness is ensured on two levels.
+
+\paragraph{Witness validation at run time.} For every graph processed, the
+returned vertex sequence is checked to be a cycle of $G$ whose vertex set
+induces no further edge (function \texttt{isInducedCycle}). If the check
+fails, the program stops with an error. This guarantees that no reported
+value is too large, at a cost of $O(\iota(G)\cdot d)$ per graph
+(requirement N2).
+
+\paragraph{Automated test suite.} The script \texttt{run\_tests.py} checks that
+no value is too small, by comparing the solver with independent references:
+\begin{enumerate}
+  \item \emph{Independent exhaustive search.} A deliberately simple
+        implementation in Python enumerates all induced cycles without any
+        pruning. It is compared with all six variants of the solver (full,
+        and with individual rules switched off) on $210$ random $d$-regular
+        graphs with $d \in \{3,\dots,6\}$ and $n \le 16$, generated by the
+        configuration model with rejection of loops and multiple edges.
+  \item \emph{Graphs with known values.} $\iota(K_{d+1}) = 3$ and
+        $\iota(K_{d,d}) = 4$ for $d = 3,\dots,6$, and $\iota(Q_d) = 6, 8, 14$
+        for the hypercubes $Q_3, Q_4, Q_5$, in agreement with the known
+        lengths of coils~\cite{kautz1958,kochut1996}. The hypercube $Q_6$,
+        with exactly $64$ vertices and $\iota(Q_6) = 26$, was checked
+        separately because it takes about $18$\,s.
+  \item \emph{Fan necklaces.} $\iota(F_{d,m}) = dm$ for $d = 3,\dots,6$ and
+        $m = 1,2,3$ (Theorem~\ref{thm:tight}).
+  \item \emph{Non-regular graphs} with the option \texttt{--no-cutoff},
+        compared with the exhaustive search.
+  \item \emph{Operating modes:} batch and data set mode on a generated
+        \texttt{.asc} file, including a check of the values in the CSV table.
+\end{enumerate}
+The whole suite runs in about ten seconds and passes.
+\TODO{add: comparison with the cubic implementation of~\cite{krajciova2025}
+on all bridgeless cubic graphs with $n \le 24$.}
+
+The test suite proved its value during development. When the option
+\texttt{--no-forced} was first added, it simply skipped the forced-extension
+routine. The witness validation immediately reported non-induced cycles: the
+routine also detects when the two ends of the path become adjacent, and
+without it the search could extend a path past such a closing edge, which then
+became a chord. The fix was to keep the closure test
+(\texttt{closesCycle}) when forcing is disabled, which corresponds exactly to
+the separate closure step of \textsc{ForceFront} in Algorithm~2.
+
+% ---------------------------------------------------------------------
+\section{Reproducibility and Distribution}
+\label{sec:sw-repro}
+
+All code, data and scripts are published in a public repository
+\TODO{URL}, organised as follows:
+\begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \texttt{src/lic.cpp}            & solver \\
+    \texttt{tests/run\_tests.py}    & test suite \\
+    \texttt{data/}                  & \texttt{.asc} files used in the experiments \\
+    \texttt{results/}               & CSV tables produced by the solver \\
+    \texttt{analysis/}              & Python scripts for statistics, models and figures \\
+  \end{tabular}
+\end{center}
+The solver is built with \texttt{g++ -O2 -std=c++20 src/lic.cpp -o lic}. The
+random samples and the train/test splits of the learning experiments use fixed
+seeds \TODO{list}, and the versions of the Python packages are fixed in a
+\texttt{requirements.txt} file. With these, every table and figure of
+Chapter~\ref{chap:results} can be regenerated from the raw \texttt{.asc}
+files. The project web page \TODO{URL} describes the project and links to the
+repository.
+
+% ---------------------------------------------------------------------
+\section{Limitations}
+\label{sec:sw-limitations}
+
+\begin{itemize}
+  \item \emph{Order.} Sets are stored in a single 64-bit word, so the solver
+        handles graphs with at most $64$ vertices; larger graphs are skipped
+        with a message. Replacing the masks by fixed-size arrays of words
+        (\texttt{std::bitset}) would remove the limit at a small constant
+        cost.
+  \item \emph{Regularity.} With the cutoff enabled, the input must be regular.
+        Non-regular graphs require \texttt{--no-cutoff} and are then solved
+        without the global stopping criterion.
+  \item \emph{Vertex order.} The outer loop uses the input numbering of the
+        vertices. The order influences how quickly a long cycle is found and
+        therefore the effect of pruning, but not the result.
+  \item \emph{Single thread.} Graphs are processed one after another. Since
+        graphs are independent, data set mode could be parallelised trivially
+        by processing several files at once.
+\end{itemize}

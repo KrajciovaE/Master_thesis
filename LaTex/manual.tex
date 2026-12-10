@@ -1,0 +1,74 @@
+% =====================================================================
+%  Appendix A -- User Manual  (place after \appendix)
+%  Describes lic.cpp and run_tests.py.
+% =====================================================================
+
+\chapter{User Manual}
+\label{app:manual}
+
+The program \texttt{lic} computes the length of a longest induced cycle of a
+graph with at most $64$ vertices and outputs one such cycle.
+
+\section*{Compilation and tests}
+
+The solver is a single C++ source file without external dependencies and
+requires a compiler supporting C++20 (for example \texttt{g++} 10 or newer).
+The test suite requires Python~3.
+\begin{verbatim}
+g++ -O2 -std=c++20 src/lic.cpp -o lic
+python3 tests/run_tests.py ./lic      # prints ALL TESTS PASSED
+\end{verbatim}
+
+\section*{Usage}
+
+\begin{verbatim}
+lic [options] [FILE]             solve one graph (FILE or stdin)
+lic [options] --batch FILE.asc   all graphs of a .asc file -> summary
+lic [options] --dataset DIR      all .asc files in DIR -> one CSV
+lic --help
+\end{verbatim}
+Options: \texttt{-o PATH} sets the output directory (batch) or the output CSV
+file (data set); \texttt{--no-residual}, \texttt{--no-forced},
+\texttt{--no-deadfront} and \texttt{--no-cutoff} switch off individual
+pruning rules; \texttt{--no-cutoff} also allows non-regular input.
+
+\section*{Input formats}
+
+\paragraph{Single graph.} The first line contains the number of vertices $n$.
+Each of the following $n$ lines lists the neighbours of one vertex; line $i$
+(counted from $0$) belongs to vertex $i$. Every vertex must have at least one
+neighbour. Example ($K_4$):
+\begin{verbatim}
+4
+1 2 3
+0 2 3
+0 1 3
+0 1 2
+\end{verbatim}
+
+\paragraph{Graph files (\texttt{.asc}).} The file name must start with
+\texttt{<d>\_<n>\_}, for example \texttt{4\_20\_tests.asc}. Every graph
+consists of a header line starting with \texttt{Graph}, a line
+\texttt{Min Edge Cut: <value>}, a line \texttt{Girth: <value>}, a line with
+the number of vertices, and one adjacency line per vertex as above.
+
+\section*{Output}
+
+\begin{itemize}
+  \item \emph{Single graph:} the degree, the running time in milliseconds, the
+        length of a longest induced cycle and its vertices.
+  \item \emph{Batch mode:} a file \texttt{<name>\_summary.txt} with the girth,
+        minimum edge cut, running time, $\iota(G)$ and a witness cycle of every
+        graph. Without \texttt{-o} it is written to
+        \texttt{test\_results/<d>\_regular/<n>\_vertices/} next to the input.
+  \item \emph{Data set mode:} a CSV file (default
+        \texttt{DIR/results/dataset.csv}) with one row per graph and the
+        columns
+\begin{verbatim}
+input_file, stem, regularity, vertices, graph_index,
+min_edge_cut, girth, algo_time_ms, longest_cycle_len,
+triangles, c4_induced, diameter, avg_distance
+\end{verbatim}
+\end{itemize}
+If a returned cycle fails the induced-cycle check, the program prints an
+error and exits with code~2. Graphs with more than $64$ vertices are skipped.

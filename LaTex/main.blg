@@ -1,0 +1,50 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=200000, hash_size=200000, hash_prime=170003
+The top-level auxiliary file: main.aux
+Reallocating 'name_of_file' (item size: 1) to 6 items.
+The style file: plain.bst
+Reallocating 'name_of_file' (item size: 1) to 11 items.
+Database file #1: references.bib
+Warning--I didn't find a database entry for "henning2016"
+You've used 14 entries,
+            2118 wiz_defined-function locations,
+            593 strings with 6292 characters,
+and the built_in function-call counts, 4428 in all, are:
+= -- 445
+> -- 197
+< -- 1
++ -- 79
+- -- 64
+* -- 322
+:= -- 760
+add.period$ -- 45
+call.type$ -- 14
+change.case$ -- 74
+chr.to.int$ -- 0
+cite$ -- 14
+duplicate$ -- 153
+empty$ -- 352
+format.name$ -- 64
+if$ -- 900
+int.to.chr$ -- 0
+int.to.str$ -- 14
+missing$ -- 14
+newline$ -- 75
+num.names$ -- 28
+pop$ -- 67
+preamble$ -- 1
+purify$ -- 60
+quote$ -- 0
+skip$ -- 95
+stack$ -- 0
+substring$ -- 299
+swap$ -- 16
+text.length$ -- 1
+text.prefix$ -- 0
+top$ -- 0
+type$ -- 52
+warning$ -- 0
+while$ -- 46
+width$ -- 16
+write$ -- 160
+(There was 1 warning)

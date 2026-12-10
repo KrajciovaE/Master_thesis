@@ -1,0 +1,17 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces A $6$-cycle with the chord $u_2u_5$ is not induced. The chord splits it into the induced $4$-cycles $u_2u_3u_4u_5$ and $u_5u_6u_1u_2$.}}{5}{figure.caption.11}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces The hypercubes $Q_3$ (left) and $Q_4$ (right). Vertices are binary strings, and two strings are adjacent if they differ in exactly one bit. $Q_4$ is drawn as a $4 \times 4$ grid in which rows and columns follow the Gray code $00, 01, 11, 10$; the curved edges join the first and last row or column. A longest induced cycle (coil) is highlighted in red. In $Q_3$ it has $6 = \frac 34 \cdot 8$ vertices and attains the upper bound of Theorem~\ref {thm:regular-upper-bound}; in $Q_4$ it has $8$ vertices, while the bound allows $\lfloor \frac 23 \cdot 16 \rfloor = 10$.}}{12}{figure.caption.14}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {7.1}{\ignorespaces A seed $P_{ab} = b\,s\,a$ in a 4-regular graph. The remaining neighbours $u_1, u_2$ of $s$ are placed in the excluded set, since they are adjacent to the interior vertex $s$.}}{30}{figure.caption.26}%
+\contentsline {figure}{\numberline {7.2}{\ignorespaces Growing the path. Grey vertices are excluded. The front $x_0$ has a single candidate $y$, so $y$ is attached by a forced move. The back $x_4$ has two candidates $w_1, w_2$, and the search branches.}}{32}{figure.caption.27}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {8.1}{\ignorespaces Data flow of the software. Solid arrows show the experimental pipeline; the test suite (dashed) runs the solver on generated graphs and compares its results with an independent reference.}}{40}{figure.caption.36}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

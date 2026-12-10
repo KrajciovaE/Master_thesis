@@ -1,0 +1,269 @@
+% =====================================================================
+%  Chapter 2 -- Preliminaries
+%  Packages: amsmath, amssymb, amsthm, booktabs, tikz
+%  Environments: definition, observation (or lemma), remark
+%  Bib keys: diestel2005, krajciova2025, henning2016
+% =====================================================================
+\providecommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+
+\chapter{Preliminaries}
+\label{chap:preliminaries}
+
+This chapter fixes the terminology and notation used throughout the thesis.
+We follow the conventions of Diestel~\cite{DiestelGraphTheory} and keep the notation
+of the bachelor thesis~\cite{krajciova2025} wherever possible, so that results
+from that work can be quoted directly. Concepts that were not needed there,
+in particular those related to graphs of higher degree and to cyclic
+connectivity, are introduced here in addition. A summary of the notation is
+given in Table~\ref{tab:notation} at the end of the chapter.
+
+% ---------------------------------------------------------------------
+\section{Graphs, Subgraphs and Induced Subgraphs}
+
+All graphs in this thesis are finite, undirected and simple, that is, without
+loops and multiple edges. A \emph{graph} is a pair $G=(V,E)$ of a finite set
+$V$ of \emph{vertices} and a set $E \subseteq \binom{V}{2}$ of \emph{edges}.
+We also write $V(G)$ and $E(G)$, and we denote an edge $\{u,v\}$ by $uv$. The
+\emph{order} of $G$ is $n = |V(G)|$. Two vertices $u, v$ are \emph{adjacent}
+if $uv \in E(G)$; the edge $uv$ is then \emph{incident} with $u$ and $v$, which
+are its \emph{ends}.
+
+The \emph{neighbourhood} of a vertex $v$ is the set $N_G(v) = \{u : uv \in
+E(G)\}$; we omit the index when the graph is clear from the context. For a set
+$U \subseteq V(G)$ we write $N(U)$ for the set of vertices outside $U$ that
+have at least one neighbour in $U$.
+
+A graph $H$ is a \emph{subgraph} of $G$, written $H \subseteq G$, if
+$V(H) \subseteq V(G)$ and $E(H) \subseteq E(G)$. For $U \subseteq V(G)$, the
+subgraph \emph{induced} by $U$ is
+\[
+  G[U] = \bigl(U,\ \{uv \in E(G) : u, v \in U\}\bigr),
+\]
+that is, $G[U]$ contains \emph{all} edges of $G$ with both ends in $U$. A
+subgraph $H$ is an \emph{induced subgraph} if $H = G[V(H)]$. For
+$U \subseteq V(G)$ we write $G - U$ for $G[V(G) \setminus U]$, and $G - v$
+for $G - \{v\}$. Similarly, for a set $F$ of edges, $G - F$ denotes the graph
+$(V(G), E(G) \setminus F)$.
+
+The distinction between subgraphs and induced subgraphs is the central point
+of this thesis: an induced subgraph is determined by its vertex set alone, and
+choosing a vertex set automatically brings along every edge between the chosen
+vertices.
+
+% ---------------------------------------------------------------------
+\section{Paths, Cycles and Induced Cycles}
+
+A \emph{path} is a graph $P$ with $V(P) = \{x_0, \dots, x_k\}$ and
+$E(P) = \{x_0x_1, x_1x_2, \dots, x_{k-1}x_k\}$, where the $x_i$ are distinct.
+We write $P = x_0 x_1 \cdots x_k$. The vertices $x_0$ and $x_k$ are the
+\emph{ends} of $P$, the vertices $x_1, \dots, x_{k-1}$ are its \emph{interior}
+vertices. The \emph{length} of a path is its number of edges, $k$.
+A path $P'$ is a \emph{subpath} of $P$ if it is a path formed by consecutive
+vertices of $P$.
+
+If $P = x_0 \cdots x_{k-1}$ is a path with $k \ge 3$, the graph
+$C = P + x_{k-1}x_0$ is a \emph{cycle} of length $k$, also called a
+\emph{$k$-cycle} and denoted $C_k$. The length of a cycle is equal to its number of
+vertices, and we write $|C|$ for it. A $3$-cycle is a \emph{triangle}.
+
+A \emph{chord} of a cycle $C \subseteq G$ is an edge of $G$ that joins two
+vertices of $C$ but is not an edge of $C$. Equivalently, a chord joins two
+vertices that are not consecutive on~$C$.
+
+\begin{definition}[Induced path and induced cycle]
+  \label{def:induced-cycle}
+  A path or a cycle $H \subseteq G$ is \emph{induced} if $H = G[V(H)]$. In
+  particular, a cycle is induced if and only if it has no chord.
+\end{definition}
+
+In the literature, induced cycles are also called \emph{chordless cycles} or \emph{holes}. Every chord of a cycle $C$ splits it into two shorter cycles that
+share the chord (Figure~\ref{fig:chord}). In Chapter~\ref{chap:bounds} we use the fact that a shortest cycle of a graph is always induced.
+
+\begin{figure}[ht]
+  \centering
+  \begin{tikzpicture}[
+      vtx/.style={circle, fill=black, inner sep=1.6pt},
+      every label/.style={font=\small}]
+    \foreach \i/\name in {0/u_1,1/u_2,2/u_3,3/u_4,4/u_5,5/u_6} {
+      \node[vtx, label={[label distance=1pt]{90-60*\i}:$\name$}] (u\i) at ({90-60*\i}:1.4) {};
+    }
+    \draw[very thick] (u0) -- (u1) -- (u2) -- (u3) -- (u4) -- (u5) -- (u0);
+    \draw[dashed] (u1) -- (u4);
+    \node[font=\small] at (0,-2.2) {$C_6$ with chord $u_2u_5$};
+    \begin{scope}[xshift=5cm]
+      \foreach \i/\name in {0/u_1,1/u_2,2/u_3,3/u_4,4/u_5,5/u_6} {
+        \node[vtx, label={[label distance=1pt]{90-60*\i}:$\name$}] (w\i) at ({90-60*\i}:1.4) {};
+      }
+      \draw[very thick, red] (w1) -- (w2) -- (w3) -- (w4) -- (w1);
+      \draw[very thick, blue] (w4) -- (w5) -- (w0) -- (w1);
+      \node[font=\small] at (0,-2.2) {two induced $4$-cycles};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{A $6$-cycle with the chord $u_2u_5$ is not induced. The chord splits
+           it into the induced $4$-cycles $u_2u_3u_4u_5$ and $u_5u_6u_1u_2$.}
+  \label{fig:chord}
+\end{figure}
+
+The main parameter of this thesis is the length of a longest induced cycle.
+
+\begin{definition}[Induced cycle number]
+  \label{def:iota}
+  For a graph $G$ that contains a cycle,
+  \[
+    \iota(G) = \max\{\, |C| : C \text{ is an induced cycle of } G \,\}.
+  \]
+  For a vertex $v$, $\iota_v(G)$ denotes the length of a longest induced cycle
+  of $G$ through $v$, and $\iota_v(G) = 0$ if no cycle passes through $v$.
+\end{definition}
+
+Clearly $\iota(G) = \max_{v} \iota_v(G)$, and $\iota(H) \le \iota(G)$ for every
+induced subgraph $H$ of $G$, because an induced cycle of $H$ is also an induced
+cycle of $G$. The latter property does \emph{not} hold for arbitrary subgraphs:
+deleting an edge can destroy a chord and thus create a longer induced cycle.
+
+The parameter $\iota(G)$ should not be confused with the \emph{induced cycle
+number} $c_{\mathrm{ind}}(G)$ of Henning et al.~\cite{henning2016inducedcyclesgraphs}, which is the
+maximum order of an induced $2$-regular subgraph, that is, of a disjoint union
+of induced cycles with no edges between them. Every induced cycle is such a
+subgraph, so $\iota(G) \le c_{\mathrm{ind}}(G)$, and the inequality can be
+strict.
+
+% ---------------------------------------------------------------------
+\section{Degree, Regularity and Bounded Degree}
+
+The \emph{degree} $\deg_G(v) = |N_G(v)|$ of a vertex $v$ is the number of its
+neighbours. The \emph{minimum} and \emph{maximum degree} of $G$ are
+\[
+  \delta(G) = \min_{v \in V(G)} \deg(v), \qquad
+  \Delta(G) = \max_{v \in V(G)} \deg(v).
+\]
+A graph is \emph{$d$-regular} if every vertex has degree $d$; a $3$-regular
+graph is called \emph{cubic}. A graph has \emph{bounded degree} $\Delta$ if
+$\Delta(G) \le \Delta$; a graph with $\Delta(G) \le 3$ is \emph{subcubic}.
+
+Since every edge has two ends, $\sum_{v} \deg(v) = 2|E(G)|$. For a $d$-regular
+graph on $n$ vertices this gives $|E(G)| = dn/2$; in particular, $d$-regular
+graphs with $d$ odd exist only for even $n$. For this reason, the experiments
+with cubic and $5$-regular graphs in Chapter~\ref{chap:results} use even orders
+only.
+
+Several graphs with known values of $\iota$ are used as test instances in
+Chapter~\ref{chap:algorithm}:
+\begin{itemize}
+  \item the \emph{complete graph} $K_n$, in which every two vertices are
+        adjacent; it is $(n-1)$-regular and $\iota(K_n) = 3$ for $n \ge 3$,
+        because any cycle on four or more vertices has a chord;
+  \item the \emph{complete bipartite graph} $K_{d,d}$, consisting of two
+        independent sets of size $d$ with all edges between them; it is
+        $d$-regular and $\iota(K_{d,d}) = 4$ for $d \ge 2$;
+  \item the \emph{hypercube} $Q_d$, whose vertices are the binary strings of
+        length $d$, two strings being adjacent if they differ in exactly one
+        position; it is $d$-regular on $2^d$ vertices. Induced cycles in
+        hypercubes are known as \emph{coils}, and $\iota(Q_d)$ is the length
+        of the longest coil in the $d$-dimensional box
+        \TODO{cite coil-in-the-box source}.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Connectivity and Cyclic Connectivity}
+
+A graph is \emph{connected} if any two of its vertices are joined by a path; a
+maximal connected subgraph is a \emph{component}. An edge whose removal
+increases the number of components is a \emph{bridge}; equivalently, a bridge
+is an edge that lies on no cycle. A graph without bridges is
+\emph{bridgeless}.
+
+A graph $G$ with more than $k$ vertices is \emph{$k$-connected} if $G - U$ is
+connected for every set $U$ of fewer than $k$ vertices. The largest such $k$
+is the \emph{(vertex) connectivity} $\kappa(G)$. Analogously, $G$ is
+\emph{$k$-edge-connected} if $G - F$ is connected for every set $F$ of fewer
+than $k$ edges, and the largest such $k$ is the \emph{edge-connectivity}
+$\lambda(G)$. A set of edges whose removal disconnects $G$ is an \emph{edge
+cut}; thus $\lambda(G)$ is the size of a minimum edge cut, which is the value
+reported as \texttt{min\_edge\_cut} in our data sets.
+
+For every graph, $\kappa(G) \le \lambda(G) \le \delta(G)$ (Whitney's
+inequality, see~\cite{DiestelGraphTheory}). For cubic graphs, vertex- and
+edge-connectivity coincide, which is why the bachelor
+thesis~\cite{krajciova2025} could speak simply of ``connectivity''. For
+$d \ge 4$ the two parameters may differ, and we therefore always state which
+one is meant.
+
+Edge-connectivity is a weak measure for regular graphs: the $d$ edges at a
+single vertex always form an edge cut, and the edges around a short cycle form
+another small cut. The finer notion used in the theory of cubic graphs ignores
+such trivial cuts.
+
+\begin{definition}[Cyclic edge-connectivity]
+  \label{def:cyclic-connectivity}
+  An edge cut $F$ of $G$ is \emph{cycle-separating} if at least two components
+  of $G - F$ contain a cycle. A graph is \emph{cyclically
+  $k$-edge-connected} if it has no cycle-separating edge cut with fewer than
+  $k$ edges. The \emph{cyclic edge-connectivity} $\lambda_c(G)$ is the
+  largest $k$ for which $G$ is cyclically $k$-edge-connected.
+\end{definition}
+
+If $C$ is a shortest cycle of a $d$-regular graph $G$ and $G - V(C)$ contains a
+cycle, then the $g(G)(d-2)$ edges leaving $C$ form a cycle-separating cut, so
+$\lambda_c(G) \le g(G)\,(d-2)$; for cubic graphs this gives the well-known
+bound $\lambda_c(G) \le g(G)$. Restrictions on cyclic connectivity are one of
+the graph classes considered in the thesis assignment, because they exclude
+exactly the ``thin'' places at which, as observed
+in~\cite{krajciova2025}, graphs with very short longest induced cycles can be
+assembled from small blocks.
+
+% ---------------------------------------------------------------------
+\section{Girth, Circumference and Distances}
+
+The \emph{girth} $g(G)$ is the length of a shortest cycle of $G$, and the
+\emph{circumference} is the length of a longest (not necessarily induced)
+cycle; for a graph without cycles we set $g(G) = \infty$ and the circumference
+to $0$. For every graph containing a cycle,
+\[
+  g(G) \;\le\; \iota(G) \;\le\; \text{circumference of } G,
+\]
+since a shortest cycle is induced and an induced cycle is in particular a
+cycle.
+
+The \emph{distance} $\mathrm{dist}(u,v)$ between two vertices of a connected
+graph is the length of a shortest path between them. The \emph{diameter} of
+$G$ is the largest distance between two of its vertices, and the
+\emph{average distance} is the mean of $\mathrm{dist}(u,v)$ over all
+unordered pairs of distinct vertices. Together with the girth, the minimum
+edge cut, the number of triangles and the number of induced $4$-cycles, these
+are the graph descriptors used in the learning experiments of
+Chapter~\ref{chap:results}.
+
+A graph is \emph{planar} if it can be drawn in the plane without crossing
+edges. Planar cubic graphs were studied in~\cite{krajciova2025}, where
+planarity appeared to raise the minimum of $\iota$ considerably; we refer to
+these results in Chapters~\ref{chap:results} and~\ref{chap:discussion}.
+
+% ---------------------------------------------------------------------
+\section{Summary of Notation}
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Symbol & Meaning \\
+    \midrule
+    $n = |V(G)|$ & order of $G$ \\
+    $N(v)$, $N(U)$ & neighbourhood of a vertex, of a set \\
+    $G[U]$, $G - U$ & subgraph induced by $U$, by $V(G) \setminus U$ \\
+    $\deg(v)$, $\delta(G)$, $\Delta(G)$ & degree, minimum and maximum degree \\
+    $d$ & degree of a $d$-regular graph \\
+    $\kappa(G)$, $\lambda(G)$ & vertex- and edge-connectivity \\
+    $\lambda_c(G)$ & cyclic edge-connectivity \\
+    $g(G)$ & girth \\
+    $\iota(G)$, $\iota_v(G)$ & longest induced cycle, longest through $v$ \\
+    $c_{\mathrm{ind}}(G)$ & largest induced $2$-regular subgraph~\cite{henning2016inducedcyclesgraphs} \\
+    $K_n$, $K_{d,d}$, $Q_d$ & complete, complete bipartite graph, hypercube \\
+    \bottomrule
+  \end{tabular}
+  \caption{Notation used throughout the thesis.}
+  \label{tab:notation}
+\end{table}
+
+The notation specific to the search algorithm (search states, excluded and
+processed sets) is introduced in Chapter~\ref{chap:algorithm}.

@@ -1,0 +1,350 @@
+% =====================================================================
+%  Chapter 6 -- General Bounds in Regular Graphs
+%  Based on the original Chapter 4 of the draft; changes are marked
+%  with "% EDIT" or "% NEW". Packages: amsmath, amssymb, amsthm, booktabs
+%  Environments: lemma, theorem, corollary, proposition, definition
+%    (add \newtheorem{proposition}[theorem]{Proposition} if missing)
+% =====================================================================
+
+\chapter{General Bounds in Regular Graphs}
+\label{chap:bounds}
+
+In this chapter we record two general observations that apply to longest
+induced cycles in regular graphs. We begin with a simple lower bound coming
+from girth: every shortest cycle in a graph is automatically induced. We then
+turn to an upper bound for $d$-regular graphs, which generalizes the cubic
+bound proved in the bachelor thesis. In particular, for $d = 3$ we recover the
+bound
+\[
+  \iota(G) \le \frac{3n}{4},
+\]
+already established for cubic graphs in the previous
+work~\cite{krajciova2025}. 
+Finally, we show that the upper bound is tight for every degree $d \ge 3$ and
+characterize the graphs that attain it. % NEW
+
+% ---------------------------------------------------------------------
+\section{A General Lower Bound from Girth}
+\label{sec:bounds-lower}
+
+Recall that the girth $g(G)$ of a graph $G$ is the length of a shortest cycle
+contained in $G$, and that $\iota(G)$ denotes the length of a longest induced
+cycle in $G$. The first observation is immediate but useful as a baseline.
+
+\begin{lemma}
+  \label{lem:girth-lower-bound}
+  Let $G$ be a graph containing at least one cycle. Then
+  \[
+    \iota(G) \ge g(G).
+  \]
+\end{lemma}
+
+\begin{proof}
+  Let $C$ be a shortest cycle in $G$. We claim that $C$ is induced.
+
+  Indeed, suppose that $C$ had a chord, that is, an edge joining two
+  non-consecutive vertices of $C$. This chord would split $C$ into two cycles,
+  each strictly shorter than $C$. That contradicts the choice of $C$ as a
+  shortest cycle in $G$.
+
+  Therefore $C$ is an induced cycle. Since $\iota(G)$ is the maximum length of
+  an induced cycle in $G$, we obtain
+  \[
+    \iota(G) \ge |C| = g(G). \qedhere
+  \]
+\end{proof}
+
+The bound of the previous lemma is usually far from sharp, but it is
+completely general and already shows that graphs of large girth must contain
+induced cycles of nontrivial length. In particular, any improvement of the
+lower bound must necessarily use more information than just the existence of
+a cycle.
+
+% NEW paragraph
+The bound is attained, for example, by the complete graphs $K_{d+1}$, for
+which $\iota = g = 3$, and by the complete bipartite graphs $K_{d,d}$, for
+which $\iota = g = 4$. In both cases every cycle longer than the girth has a
+chord. Note also that $\iota(G)$ cannot be bounded from below by any function
+of $n$ alone: as observed in~\cite{krajciova2025}, there are infinitely many
+bridgeless cubic graphs with $\iota(G) = 5$.
+
+% ---------------------------------------------------------------------
+\section{A General Upper Bound for Regular Graphs}
+\label{sec:bounds-upper}
+
+We now derive a general upper bound for the length of an induced cycle in a
+regular graph. The argument is a direct counting proof and may be viewed as a
+natural extension of the cubic case.
+
+\begin{theorem}
+  \label{thm:regular-upper-bound}
+  Let $G$ be a $d$-regular graph on $n$ vertices, where $d \ge 2$. Then every
+  induced cycle $C \subseteq G$ satisfies
+  \[
+    |C| \le \frac{d}{2(d-1)}\, n.
+  \]
+  Consequently,
+  \[
+    \iota(G) \le \frac{d}{2(d-1)}\, n.
+  \]
+\end{theorem}
+
+\begin{proof}
+  Let $C$ be an induced cycle in $G$, and write $|C| = k$. Since $G$ is
+  $d$-regular, every vertex of $C$ has degree $d$ in $G$. Since $C$ is induced,
+  exactly two of these edges join the vertex to other vertices of $C$, % EDIT: "since C is induced" added
+  so each vertex of $C$ has precisely $d - 2$ neighbours outside $C$.
+
+  Let
+  \[
+    N_C = \{\, w \in V(G) \setminus V(C) : \exists\, v \in V(C) \text{ such
+    that } vw \in E(G) \,\}
+  \]
+  be the set of vertices outside $C$ adjacent to at least one vertex of $C$.
+
+  Counting the edges between $V(C)$ and $N_C$ from the side of the cycle, we
+  obtain exactly
+  \[
+    k(d-2)
+  \]
+  such edges, because each of the $k$ vertices of $C$ contributes exactly
+  $d-2$ edges leaving $C$.
+
+  On the other hand, every vertex of $N_C$ has degree $d$ in $G$, and therefore
+  can be adjacent to at most $d$ vertices of $C$. Hence
+  \begin{equation}
+    \label{eq:count-edges}
+    k(d-2) \le d\,|N_C|.
+  \end{equation}
+  It follows that
+  \[
+    |N_C| \ge \frac{k(d-2)}{d}.
+  \]
+
+  Now $V(C)$ and $N_C$ are disjoint subsets of $V(G)$, so
+  \begin{equation}
+    \label{eq:count-vertices}
+    k + |N_C| \le n.
+  \end{equation}
+  Combining this with the previous inequality gives
+  \[
+    k + \frac{k(d-2)}{d} \le n.
+  \]
+  Factoring out $k$, we get
+  \[
+    k\left(1 + \frac{d-2}{d}\right) \le n,
+  \]
+  that is,
+  \[
+    k \cdot \frac{2d-2}{d} \le n.
+  \]
+  Therefore
+  \[
+    k \le \frac{d}{2d-2}\, n = \frac{d}{2(d-1)}\, n.
+  \]
+
+  Since $C$ was an arbitrary induced cycle in $G$, this proves that every
+  induced cycle has length at most $\frac{d}{2(d-1)}n$. Taking the maximum over
+  all induced cycles yields
+  \[
+    \iota(G) \le \frac{d}{2(d-1)}\, n. \qedhere
+  \]
+\end{proof}
+
+\begin{corollary}
+  \label{cor:cubic-upper-bound}
+  Let $G$ be a cubic graph on $n$ vertices. Then
+  \[
+    \iota(G) \le \frac{3n}{4}.
+  \]
+\end{corollary}
+
+\begin{proof}
+  Substituting $d = 3$ into the general bound gives
+  \[
+    \iota(G) \le \frac{3}{2(3-1)}\, n = \frac{3n}{4}. \qedhere
+  \]
+\end{proof}
+
+The previous corollary coincides with the cubic upper bound already proved in
+the bachelor thesis~\cite{krajciova2025}. Thus the theorem above can be seen % EDIT: citation key
+as its regular-graph generalization.
+
+% NEW paragraph + table
+Since $\iota(G)$ is an integer, the bound can be stated as
+$\iota(G) \le U(n,d) = \bigl\lfloor \frac{d}{2(d-1)}\, n \bigr\rfloor$.
+Table~\ref{tab:upper-bound-values} lists the factor
+$\frac{d}{2(d-1)}$ for small degrees. As $d$ grows, the factor decreases
+towards $\frac12$; the bound thus never forbids induced cycles through about
+half of the vertices, however large the degree is. The value $U(n,d)$ is used
+by the algorithm of Chapter~\ref{chap:algorithm} as a global stopping
+criterion.
+
+\begin{table}[ht]
+  \centering
+  \begin{tabular}{@{}ccccccc@{}}
+    \toprule
+    $d$ & $2$ & $3$ & $4$ & $5$ & $6$ & $d \to \infty$ \\
+    \midrule
+    $\frac{d}{2(d-1)}$ & $1$ & $\frac34$ & $\frac23$ & $\frac58$ & $\frac35$
+      & $\frac12$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{The factor of the upper bound of
+           Theorem~\ref{thm:regular-upper-bound} for small degrees.}
+  \label{tab:upper-bound-values}
+\end{table}
+
+% ---------------------------------------------------------------------
+% NEW SECTION
+\section{Tightness of the Upper Bound}
+\label{sec:bounds-tight}
+
+The proof of Theorem~\ref{thm:regular-upper-bound} uses only two inequalities,
+\eqref{eq:count-edges} and~\eqref{eq:count-vertices}. Analysing when both hold
+with equality gives an exact description of the graphs attaining the bound.
+
+\begin{proposition}
+  \label{prop:equality}
+  Let $G$ be a $d$-regular graph on $n$ vertices, $d \ge 3$, and let $C$ be an
+  induced cycle of $G$. Then $|C| = \frac{d}{2(d-1)}\, n$ if and only if
+  \begin{enumerate}
+    \item[(a)] every vertex of $G$ not on $C$ has all its $d$ neighbours on $C$,
+               and
+    \item[(b)] the vertices not on $C$ form an independent set.
+  \end{enumerate}
+\end{proposition}
+
+\begin{proof}
+  Write $k = |C|$ and $W = V(G) \setminus V(C)$. Equality
+  $k = \frac{d}{2(d-1)} n$ holds if and only if both~\eqref{eq:count-edges}
+  and~\eqref{eq:count-vertices} are equalities, since the bound was obtained
+  by adding them. Equality in~\eqref{eq:count-vertices} means $N_C = W$,
+  that is, every vertex outside $C$ has a neighbour on $C$. Equality
+  in~\eqref{eq:count-edges} means that every vertex of $N_C$ has all its $d$
+  neighbours on $C$. Together, these two conditions are equivalent to~(a).
+  Condition~(b) follows from~(a): a vertex of $W$ whose neighbours all lie on
+  $C$ has no neighbour in $W$. Conversely, (a) implies $N_C = W$ and that every
+  vertex of $W$ sends exactly $d$ edges to $C$, so both inequalities are
+  equalities.
+\end{proof}
+
+Condition~(b) is stated separately only because it is a convenient way to
+recognise such graphs; it is implied by~(a). In words, a graph attains the
+bound if and only if it consists of an induced cycle $C$ together with an
+independent set $W$ in which every vertex sees exactly $d$ vertices of $C$,
+and every vertex of $C$ sees exactly $d-2$ vertices of $W$. Counting the edges
+between $C$ and $W$ gives $|W| = \frac{d-2}{d}\,|C|$, so in particular $d$
+divides $(d-2)|C|$.
+
+The following construction shows that such graphs exist for every degree.
+
+\begin{definition}[Fan necklace]
+  \label{def:fan-necklace}
+  Let $d \ge 3$ and $m \ge 1$. Let $C = c_0 c_1 \cdots c_{dm-1}$ be a cycle of
+  length $dm$, and divide its vertices into $m$ blocks
+  $B_j = \{c_{jd}, c_{jd+1}, \dots, c_{jd+d-1}\}$ of $d$ consecutive vertices,
+  $j = 0, \dots, m-1$. The graph $F_{d,m}$ is obtained from $C$ by adding, for
+  every block $B_j$, $d-2$ new vertices, each of which is adjacent to all $d$
+  vertices of $B_j$ and to nothing else.
+\end{definition}
+
+For $d = 3$, every block consists of three consecutive cycle vertices and one
+additional vertex adjacent to all three, which together form a copy of $K_4$
+minus an edge. The graph $F_{3,m}$ is therefore exactly the diamond necklace of
+Henning et al.~\cite{henning2016inducedcyclesgraphs}, and the fan necklaces can be seen as its
+generalization to higher degrees.
+
+\begin{theorem}
+  \label{thm:tight}
+  For every $d \ge 3$ and $m \ge 1$, the graph $F_{d,m}$ is $d$-regular, has
+  $n = 2(d-1)m$ vertices, and satisfies
+  \[
+    \iota(F_{d,m}) = dm = \frac{d}{2(d-1)}\, n.
+  \]
+  Consequently, the bound of Theorem~\ref{thm:regular-upper-bound} is attained
+  for every $d \ge 3$ and every order $n$ divisible by $2(d-1)$.
+\end{theorem}
+
+\begin{proof}
+  Every vertex of $C$ has two neighbours on $C$ and is adjacent to the $d-2$
+  new vertices of its block, so it has degree $d$. Every new vertex is adjacent
+  exactly to the $d$ vertices of its block. The graph is simple, since
+  different new vertices have no common edges and no new vertex is adjacent to
+  another one. Hence $F_{d,m}$ is $d$-regular, and it has
+  $dm + (d-2)m = 2(d-1)m$ vertices.
+
+  No edge joins two non-consecutive vertices of $C$, because all edges added
+  to $C$ have one end among the new vertices. Hence $C$ is an induced cycle of
+  length $dm$, and $\iota(F_{d,m}) \ge dm$. By
+  Theorem~\ref{thm:regular-upper-bound},
+  $\iota(F_{d,m}) \le \frac{d}{2(d-1)} \cdot 2(d-1)m = dm$, which proves the
+  equality.
+\end{proof}
+
+The values of Theorem~\ref{thm:tight} were confirmed by the implementation of
+Chapter~\ref{chap:algorithm} for $d = 3, \dots, 6$ and $m = 1, \dots, 4$. For
+$m = 1$ we obtain small familiar graphs: $F_{3,1} = K_4$, and $F_{4,1}$ is the
+octahedron $K_{2,2,2}$.
+
+The fan necklaces have a very special structure. Consecutive blocks, together
+with their new vertices, are joined by a single edge of $C$. For $m \ge 2$,
+removing two such edges at two different block boundaries therefore splits the
+graph into two parts, each of which contains a triangle formed by a new vertex
+and two consecutive cycle vertices. Since $F_{d,m}$ is bridgeless (every edge
+lies on a cycle), this gives
+\[
+  \lambda(F_{d,m}) = 2, \qquad \lambda_c(F_{d,m}) = 2, \qquad
+  g(F_{d,m}) = 3 \qquad (m \ge 2).
+\]
+The extremal graphs of this construction are therefore as weakly connected
+as a bridgeless graph can be, and they contain triangles. This raises two
+questions that we study computationally in Chapter~\ref{chap:results}:
+\begin{enumerate}
+  \item Can the bound $U(n,d)$ be attained by graphs of girth at least $4$, or
+        by graphs of higher (cyclic) edge-connectivity?
+  \item For orders $n$ not divisible by $2(d-1)$, by how much does the largest
+        value of $\iota(G)$ fall short of $U(n,d)$? For cubic graphs, the
+        bachelor thesis conjectured that $\lfloor 3n/4 \rfloor$ is attained
+        for every even $n \ge 8$~\cite{krajciova2025}.
+\end{enumerate}
+By Proposition~\ref{prop:equality}, the first question is purely structural:
+it asks whether a $d$-regular graph of the required connectivity or girth can
+be decomposed into an induced cycle and an independent set whose vertices see
+only the cycle. For girth at least $4$, for example, no vertex of $W$ may be
+adjacent to two consecutive vertices of $C$.
+
+% ---------------------------------------------------------------------
+\section{Discussion}
+\label{sec:bounds-discussion}
+
+Together, the two bounds obtained in this chapter give the general estimate
+\[
+  g(G) \le \iota(G) \le \frac{d}{2(d-1)}\, n
+\]
+for every $d$-regular graph $G$ containing a cycle. % EDIT: "with d >= 2" implicit
+
+The lower bound is completely universal, but usually weak. The upper bound is
+also general, and becomes more restrictive for small values of $d$. For cubic
+graphs, it yields the familiar factor $3/4$. For $4$-regular graphs, it becomes
+\[
+  \iota(G) \le \frac{2n}{3},
+\]
+and for $5$-regular graphs,
+\[
+  \iota(G) \le \frac{5n}{8}.
+\]
+% NEW sentence
+By Theorem~\ref{thm:tight}, none of these bounds can be improved in general,
+although they are far from tight for specific families such as the hypercubes
+(Table~\ref{tab:coils}).
+
+These inequalities provide a natural starting point for the more refined
+analysis in later chapters. In particular, the main challenge is not to obtain
+a universal lower bound---the girth already gives one---but rather to find
+stronger lower bounds for special graph classes, for example under
+assumptions on connectivity, cyclic connectivity, planarity, or other
+structural restrictions. % NEW sentence follows
+Similarly, the fan necklaces suggest that graphs attaining the upper bound
+must be weakly connected, and finding improved upper bounds for graphs of
+higher connectivity or girth is a natural counterpart to this question.

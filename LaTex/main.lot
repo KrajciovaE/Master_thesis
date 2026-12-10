@@ -1,0 +1,21 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {2.1}{\ignorespaces Notation used throughout the thesis.}}{8}{table.caption.12}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {3.1}{\ignorespaces Longest induced cycles (coils) in hypercubes compared with the general upper bound for $d$-regular graphs.}}{12}{table.caption.13}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {4.1}{\ignorespaces Goals, research questions, and the parts of the thesis in which they are addressed.}}{16}{table.caption.15}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {5.1}{\ignorespaces Overview of the data sets. \textcolor {red}{[TODO: check the counts: $4\cdot 500 + 5\cdot 500 + 2\cdot 500 + 50 = 5550$, but the text says 5600.]}}}{18}{table.caption.20}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {6.1}{\ignorespaces The factor of the upper bound of Theorem~\ref {thm:regular-upper-bound} for small degrees.}}{23}{table.caption.24}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {7.1}{\ignorespaces How the search space changes when moving from cubic to $d$-regular graphs.}}{27}{table.caption.25}%
+\contentsline {table}{\numberline {7.2}{\ignorespaces Base of the worst-case exponential bound for small degrees, compared with the growth rate fitted to the measured running times.}}{37}{table.caption.33}%
+\addvspace {10\p@ }
+\contentsline {table}{\numberline {8.1}{\ignorespaces Main functions of the solver.}}{42}{table.caption.37}%
+\contentsline {table}{\numberline {8.2}{\ignorespaces Command-line interface of the solver.}}{43}{table.caption.38}%
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\addvspace {10\p@ }

@@ -1,0 +1,336 @@
+\documentclass[12pt, twoside, openany]{book}
+%\documentclass[12pt, oneside]{book}  % jednostranna tlac
+\linespread{1.25} % hodnota 1.25 by mala zodpovedat 1.5 riadkovaniu
+\pagestyle{plain}
+% -------------------
+% --- Packages
+% -------------------
+\usepackage[a4paper,top=2.5cm,bottom=2.5cm,left=3.5cm,right=2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{url}
+
+% --- additional packages
+\usepackage{epsfig}
+\usepackage{epstopdf}
+%\usepackage[chapter]{algorithm}
+%\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{multirow}
+\usepackage{color}
+\usepackage{setspace}
+\usepackage{tabularx}
+\usepackage{textcomp}
+\usepackage{caption}
+\usepackage[numbers]{natbib}
+\usepackage{subcaption}
+\usepackage[font=large]{subcaption}
+\usepackage{emptypage}
+\usepackage{float}
+\usepackage[hidelinks,breaklinks]{hyperref}
+\usepackage[thinlines]{easytable}
+\usepackage{amsmath,amssymb}      % math, \binom, \mathrm, \lfloor
+\usepackage{amsthm}               % theorem environments, proof
+\usepackage{booktabs}             % \toprule \midrule \bottomrule in tables
+\usepackage{xcolor}               % red \TODO{} notes
+\usepackage{tikz}                 % the figures
+\usetikzlibrary{babel,positioning,arrows.meta} % language, node placement, and arrow tips
+\usepackage{algorithm}            % floating "Algorithm 7.1" box
+\usepackage{algpseudocode}        % \State, \If, \ForAll, \Procedure, \Call ...
+
+%\captionsetup[subfigure]{font=large}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+
+%aby sa nevykreslovali obrazky
+%\renewcommand{\includegraphics}[2][]{
+%   \fbox{#2}% print file name in a small box
+%}
+
+
+% -------------------
+% --- Definicia zakladnych pojmov
+% -------------------
+\def\mfrok{2027}
+\def\mftitle{Longest induced cycles in graphs with bounded degree}
+\def\mfthesistype{Master thesis}
+\def\mfauthor{Bc. Eliška Krajčíová}
+\def\mfskolitel{doc. RNDr. Ján Mazák, PhD.}
+\def\mfkonzultant{Mgr. Matúš Matok} 
+\def\mfplacedate{Bratislava, 2027}
+\def\mfuniversity{COMENIUS UNIVERSITY IN BRATISLAVA}
+\def\mffaculty{FACULTY OF MATHEMATICS PHYSICS AND INFORMATICS}
+\def\mfodbor{Applied informatics}
+\def\program{Applied informatics}
+\def\mfpracovisko{Department of Applied Informatics }
+
+\begin{document}
+\frontmatter
+
+
+% -------------------
+% --- Obalka ------
+% -------------------
+\thispagestyle{empty}
+
+\noindent
+\begin{minipage}{\textwidth}
+    \begin{center}
+        \textbf{\mfuniversity \\
+        \mffaculty}
+    \end{center}
+\end{minipage}
+
+\vfill
+\begin{figure}[!hbt]
+	\begin{center}
+		\includegraphics[width=0.4\textwidth]{images/FMFI_logo_BP.png}
+		\label{img:logo}
+	\end{center}
+\end{figure}
+\begin{center}
+		\textbf{\MakeUppercase{\Large\mftitle}}\\
+		\mfthesistype
+\end{center}
+\vfill
+\mfrok \hfill
+\mfauthor
+%\eject 
+\cleardoublepage
+% --- koniec obalky ----
+
+
+
+% -------------------
+% --- Titulný list
+% -------------------
+\thispagestyle{empty}
+\noindent
+\begin{minipage}{\textwidth}
+    \begin{center}
+        \textbf{\mfuniversity \\
+        \mffaculty}
+    \end{center}
+\end{minipage}
+
+\vfill
+\begin{figure}[!hbt]
+    \begin{center}
+        \includegraphics[width=0.4\textwidth]{images/FMFI_logo_BP.png}
+        \label{img:logo_dark}
+    \end{center}
+\end{figure}
+
+\begin{center}
+	\textbf{\MakeUppercase{\Large\mftitle}}\\
+	\mfthesistype
+\end{center}
+\vfill
+
+
+\begin{tabular}{l l}
+Study program: & \program \\
+Branch of study: & \mfodbor \\
+Department: & \mfpracovisko \\
+Supervisor: & \mfskolitel \\
+Consultant: & \mfkonzultant \\
+\end{tabular}
+
+\vfill
+\noindent
+\mfplacedate \hfill
+\mfauthor
+%\eject 
+\cleardoublepage
+% --- Koniec titulnej strany
+
+
+
+% -------------------
+% --- Zadanie z AIS
+% -------------------
+% v tlačenej verzii s podpismi zainteresovaných osôb.
+% v elektronickej verzii sa zverejňuje zadanie bez podpisov
+% v pracach v naglictine anglicke aj slovenske zadanie
+
+\newpage 
+\thispagestyle{empty}
+\hspace{-2cm}\includegraphics[page=1,width=1\textwidth]{zadanie.pdf}
+
+
+% --- Koniec zadania
+
+
+% -------------------
+% --- Prehlásenie
+% -------------------
+
+{~}\vspace{12cm}
+
+\noindent
+\begin{minipage}{0.25\textwidth}~\end{minipage}
+\thispagestyle{empty}
+\begin{minipage}{0.75\textwidth}
+I hereby declare that I have written this thesis by myself, only with help of referenced literature, under the careful supervision of my thesis advisor.
+\newline \newline
+\end{minipage}
+\vfill
+~ \hfill {\hbox to 6cm{\dotfill}} \\
+\mfplacedate \hfill \mfauthor
+\vfill\eject \cleardoublepage
+% --- koniec prehlasenia
+
+
+
+
+% -------------------
+% --- Poďakovanie
+% -------------------
+\newpage
+\thispagestyle{empty}
+\chapter*{Acknowledgement}\label{chap:thank_you}
+Thank you
+
+
+\vfill\eject 
+% --- koniec podakovania
+
+
+
+% -------------------
+% --- Abstrakty
+% -------------------
+\newpage 
+\thispagestyle{empty}
+\chapter*{Abstract}\label{chap:abstract_en}
+%\input{abstract}
+
+\paragraph*{Keywords: graph, regular, induced, cycle}  
+
+
+\newpage 
+\thispagestyle{empty}
+\chapter*{Abstrakt}\label{chap:abstract_sk}
+%\input{abstrakt}
+
+\paragraph*{Kľúčové slová: graf, regularny, indukovany, kruznica}
+
+
+% --- koniec abstraktov
+
+
+% -------------------
+% --- Obsah
+% -------------------
+\newpage 
+\tableofcontents
+
+% ---  Koniec Obsahu
+
+
+% -------------------
+% --- Zoznamy tabuliek, obrázkov - nepovinne
+% -------------------
+\newpage 
+\listoffigures
+\listoftables
+% ---  Koniec Zoznamov
+
+% =====================================================================
+%  THESIS OUTLINE -- Longest Induced Cycles in Graphs with Bounded Degree
+%  Main text budget: max 50 pages (numbers in [..] = target pages)
+%  Requirement mapping (Project Seminar 2): a) state of the art, b) goal,
+%  c) methodology, d) software design, e) research/results,
+%  f) discussion, g) manual
+%  Paste the \chapter / \section skeleton into your main .tex file.
+% =====================================================================
+
+% ---------------- Front matter (not counted) -------------------------
+% Title pages, assignment (zadanie), declaration, acknowledgement,
+% Abstrakt (SK) + kľúčové slová, Abstract (EN) + keywords,
+% Contents, List of Figures, List of Tables
+
+% ---------------- Main text ------------------------------------------
+\mainmatter
+
+\input{ch1_intro}              
+
+\input{ch2_preliminaries}
+
+\input{ch3_art}
+
+\input{ch4_goals}
+
+\input{ch5_methodology}
+
+\input{ch6_bounds}
+
+\input{ch7_alg}  
+
+\input{ch8_software}
+
+
+\chapter{Results}                            % [11] -> (e)  ** PS2 "Výskum" **
+% \label{chap:results}
+% \section{Running Time and Input Size}                     % Goal 1  \label{sec:runtime}
+% \section{Effect of the Pruning Rules}                     % ablation \label{sec:ablation}
+% \section{Longest Induced Cycles in Cubic Graphs}          % Goal 2: by girth, kappa, cyclic conn.
+% \section{Longest Induced Cycles in 4-Regular Graphs}      % Goal 2
+% \section{Graphs with Extremal Longest Induced Cycles}     % Goal 3: short and long, constructions
+% \section{Predicting Instance Hardness}                    % current Ch.3, condensed to ~3 pages + metrics
+
+\chapter{Discussion}                                      % [3]  -> (f)
+\label{chap:discussion}
+\section{When the Method Works}
+\section{Limitations}                                     % n<=64, large d, regular only, vertex order
+\section{Status of the Conjectures}                       % bachelor conjectures, new ones for d=4
+\section{Threats to Validity}                             % sampling, timing noise, generator bias
+
+\chapter{Conclusion}                                      % [1.5]
+\label{chap:conclusion}
+%  summary of results per goal + future work
+
+% ---------------- Back matter (not counted) --------------------------
+% Bibliography (STN ISO 690 / per faculty norm)
+%   incl. AI tools used, cited per UK directive VP 2024/02
+\appendix
+
+\input{manual}
+% \chapter{User Manual}                                     % (g) 1 page
+% \label{app:manual}
+%  compile: g++ -O2 -std=c++20 main.cpp -o lic
+%  input format, the three run modes, output files, CSV columns
+
+
+% ---------------- Page budget ----------------------------------------
+%  Intro 2 | Prelim 4 | State of art 5 | Goals 1.5 | Method 3 |
+%  Bounds 4 | Algorithm 15 | Results 11 | Discussion 3 | Concl 1.5
+%  = 50 pages
+
+
+
+
+% -------------------
+% --- Bibliografia
+% -------------------
+
+\backmatter
+
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{references}
+
+%---koniec bibliografie
+
+\end{document}
